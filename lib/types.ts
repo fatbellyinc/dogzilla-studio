@@ -142,7 +142,8 @@ export interface BookingCost {
 
 export const PROJECT_CATEGORIES = [
   'pre_production', 'production_personnel', 'raw_stock', 'storage_transmission', 'equipment', 'set_props_location',
-  'talents', 'celebrity_entourage', 'food_transpo', 'sanitation', 'post_production', 'soundtrack', 'others',
+  'talents', 'celebrity_entourage', 'food_transpo', 'sanitation', 'post_production', 'soundtrack',
+  'rights_licensing', 'print_delivery', 'asc_permits', 'others',
 ] as const;
 export type ProjectCategory = typeof PROJECT_CATEGORIES[number];
 
@@ -159,6 +160,9 @@ export const PROJECT_CATEGORY_LABELS: Record<ProjectCategory, string> = {
   sanitation: 'Sanitation & Pre-Testing',
   post_production: 'Post Production',
   soundtrack: 'Soundtrack',
+  rights_licensing: 'Additional Post & Rights',
+  print_delivery: 'Print & Delivery Versions',
+  asc_permits: 'ASC Application & Permits',
   others: 'Others',
 };
 
@@ -220,6 +224,15 @@ export const PROJECT_CATEGORY_ROLE_SUGGESTIONS: Partial<Record<ProjectCategory, 
   sanitation: ['Sanitation Kit', 'COVID / Health Testing', 'Antigen / PCR Testing', 'Ambulance', 'Safety Officer / Marshall', 'Medic'],
   post_production: ['Full Post Production', 'Digitizing', 'Color Grading', 'Stock Photos / AI Generation', 'Stock Footage', 'Additional Presentations', 'Dub Out / Release of Materials', 'VO Talent'],
   soundtrack: ['Original Music Score', 'Voice Over Talent', 'Sound Design', 'Studio Recording / Mixing / Mastering'],
+  rights_licensing: [
+    'Voice-over Talent / Usage', 'Voice-over Recording / Studio', 'Original Music / Arrangement',
+    'Music Master & Composition Rights', 'Animation / VFX Allowance', 'Stock, Artwork & Font Licenses',
+  ],
+  print_delivery: [
+    'Dedicated Stills Equipment / Digital Technician', 'Stills Selects / Retouching', 'Print Layouts / Artwork Adaptations',
+    'Digital Cutdowns / Ratios / Language Versions', 'Cinema Mastering / DCP / QC', 'Digital Masters / QC / Delivery',
+  ],
+  asc_permits: ['ASC Coordination / Submission Service', 'ASC Application / Review / Permit Allowance', 'ASC Print / Additional Version Allowance'],
   others: ['Insurance', 'Portalets (incl. Caretakers)', 'Tents (incl. Caretakers)'],
 };
 
@@ -300,7 +313,21 @@ export interface ProjectCost {
   discount_value: number;
   cost_flow: 'external' | 'internal';
   days: number;
+  price_status: PriceStatus;
+  /** Supplier's net rate per unit per day, before the gross-up. 0 when the line is a flat internal cost. */
+  net_rate: number;
+  /** % withheld at source: internal cost = net_rate x qty x days / (1 - gross_up_pct/100). */
+  gross_up_pct: number;
 }
+
+// 'priced' is a normal line. 'unpriced' = still waiting on a quote (shown as TBC, counted in the
+// readiness check). 'included' = no extra charge (shown as Included). 'excluded' = not in scope.
+// Anything other than 'priced' is stored at 0 so every existing total stays correct.
+export const PRICE_STATUSES = ['priced', 'unpriced', 'included', 'excluded'] as const;
+export type PriceStatus = typeof PRICE_STATUSES[number];
+export const PRICE_STATUS_LABELS: Record<PriceStatus, string> = {
+  priced: 'Priced', unpriced: 'Unpriced (TBC)', included: 'Included', excluded: 'Excluded',
+};
 
 export interface ProjectPayment {
   id: number;

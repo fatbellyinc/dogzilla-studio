@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { formatPHP, formatDate } from '@/lib/utils';
 import { Project, PROJECT_STATUSES } from '@/lib/types';
 
-type ProjectRow = Project & { internal_total: number; client_total: number };
+type ProjectRow = Project & { internal_total: number; client_total: number; unpriced_count: number };
 
 const STATUS_LABELS: Record<string, string> = {
   draft: 'Draft', quoted: 'Quoted', won: 'Won', lost: 'Lost', in_production: 'In Production', completed: 'Completed',
@@ -72,6 +72,7 @@ export default function ProjectsPage() {
                 <div className="flex items-center gap-2">
                   <span className="text-sm font-medium text-white truncate">{p.name}</span>
                   <span className={`text-[10px] px-2 py-0.5 rounded border font-semibold shrink-0 ${STATUS_COLORS[p.status]}`}>{STATUS_LABELS[p.status]}</span>
+                  {p.unpriced_count > 0 && <span className="text-[10px] px-2 py-0.5 rounded border font-semibold shrink-0 border-yellow-500/30 bg-yellow-500/10 text-yellow-400">⚠ {p.unpriced_count} unpriced</span>}
                 </div>
                 <div className="text-xs text-white/40 mt-0.5">
                   {p.client_name || 'No client set'}{p.quote_number ? ` · ${p.quote_number}` : ''} · {formatDate(p.created_at)}

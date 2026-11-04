@@ -77,7 +77,7 @@ function ProjectInvoiceView({ id }: { id: string }) {
 
   const equipmentCatByName = new Map(equipment.map(e => [e.name, e.category]));
   const byCategory = PROJECT_CATEGORIES
-    .map(cat => ({ category: cat, items: costs.filter(c => c.category === cat) }))
+    .map(cat => ({ category: cat, items: costs.filter(c => c.category === cat && c.price_status !== 'excluded' && c.price_status !== 'unpriced') }))
     .filter(g => g.items.length > 0);
   const clientTotal = costs.reduce((s, c) => s + c.client_cost, 0);
   const vatExempt = !!project.vat_exempt;

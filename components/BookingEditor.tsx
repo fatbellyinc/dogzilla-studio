@@ -425,7 +425,7 @@ export default function BookingEditor({ bookingId, currentEquipment, currentSubt
                         min={1}
                         value={item.quantity}
                         onChange={e => updateQty(item.key, Number(e.target.value) || 1)}
-                        className="w-8 bg-[#1a1a1a] border border-[#2a2a2a] rounded px-1 py-0.5 text-xs text-white text-center focus:outline-none focus:border-[#E32726]"
+                        className="w-12 bg-[#1a1a1a] border border-[#2a2a2a] rounded px-1 py-0.5 text-xs text-white text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none focus:outline-none focus:border-[#E32726]"
                       />
                       <button onClick={() => updateQty(item.key, item.quantity + 1)} className="w-5 h-5 bg-[#2a2a2a] rounded text-white text-xs">+</button>
                     </div>

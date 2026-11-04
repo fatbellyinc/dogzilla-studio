@@ -1,8 +1,8 @@
 'use client';
 import { use, useEffect, useState, useCallback } from 'react';
 import Link from 'next/link';
-import { formatPHP, formatDateShort, calcDiscountAmount, calcListPriceFromNet, sortDeliverables } from '@/lib/utils';
-import { Project, ProjectCost, ProjectPayment, PROJECT_CATEGORIES, PROJECT_CATEGORY_LABELS, PROJECT_STATUSES, ProjectCategory, Contact, RATE_UNIT_LABELS, Equipment, STUDIO_RATES, CATEGORY_LABELS, PROJECT_CATEGORY_EQUIPMENT_CATALOG_CATS, PROJECT_CATEGORY_SHOWS_STUDIO, PROJECT_CATEGORY_ROLE_SUGGESTIONS, ADDON_ITEMS, DELIVERABLE_DURATIONS, DELIVERABLE_RATIOS, DELIVERABLE_CONTENT_TYPES, WITHHOLDING_TAX_PRESETS } from '@/lib/types';
+import { formatPHP, formatDateShort, calcDiscountAmount, calcListPriceFromNet, sortDeliverables, calcGrossedUp } from '@/lib/utils';
+import { Project, ProjectCost, ProjectPayment, PROJECT_CATEGORIES, PROJECT_CATEGORY_LABELS, PROJECT_STATUSES, ProjectCategory, Contact, RATE_UNIT_LABELS, Equipment, STUDIO_RATES, CATEGORY_LABELS, PROJECT_CATEGORY_EQUIPMENT_CATALOG_CATS, PROJECT_CATEGORY_SHOWS_STUDIO, PROJECT_CATEGORY_ROLE_SUGGESTIONS, ADDON_ITEMS, DELIVERABLE_DURATIONS, DELIVERABLE_RATIOS, DELIVERABLE_CONTENT_TYPES, WITHHOLDING_TAX_PRESETS, PRICE_STATUSES, PRICE_STATUS_LABELS, PriceStatus } from '@/lib/types';
 import BackButton from '@/components/BackButton';
 
 const STATUS_LABELS: Record<string, string> = {
@@ -35,11 +35,49 @@ type CostFlow = 'external' | 'internal';
 interface EmptyItem {
   category: ProjectCategory; description: string; note: string; internal_cost: string; client_cost: string;
   contact_id: number | null; qty: string; discount_type: DiscountType; discount_value: string; cost_flow: CostFlow; days: string;
+  price_status?: PriceStatus; net_rate?: string; gross_up_pct?: string;
 }
 const emptyItem = (category: ProjectCategory): EmptyItem => ({
   category, description: '', note: '', internal_cost: '', client_cost: '', contact_id: null, qty: '1',
   discount_type: null, discount_value: '', cost_flow: 'external', days: '1',
+  price_status: 'priced', net_rate: '', gross_up_pct: '',
 });
+
+// With a net rate entered, internal and client cost both follow net x qty x days / (1 - gross-up),
+// exactly like the CE sheet's "internal cost with WHT" column.
+function regross<T extends EmptyItem>(f: T): T {
+  const net = Number(f.net_rate) || 0;
+  if (!net) return f;
+  const cost = String(calcGrossedUp(net, Number(f.qty) || 1, Number(f.days) || 1, Number(f.gross_up_pct) || 0));
+  return { ...f, internal_cost: cost, client_cost: cost };
+}
+
+function PricingFields({ form, onChange, ic }: { form: EmptyItem; onChange: (patch: Partial<EmptyItem>) => void; ic: string }) {
+  const status = form.price_status || 'priced';
+  const net = Number(form.net_rate) || 0;
+  return (
+    <div className="flex flex-wrap items-center gap-2 text-[10px] text-white/40">
+      <select value={status} onChange={e => onChange({ price_status: e.target.value as PriceStatus })} className={ic + ' text-xs'}>
+        {PRICE_STATUSES.map(p => <option key={p} value={p}>{PRICE_STATUS_LABELS[p]}</option>)}
+      </select>
+      {status === 'priced' ? (
+        <>
+          <span>Net rate ₱/unit/day</span>
+          <input value={form.net_rate || ''} onChange={e => onChange({ net_rate: e.target.value })} type="number" min="0" placeholder="optional" className={ic + ' w-24'} />
+          <span>Gross-up %</span>
+          <input value={form.gross_up_pct || ''} onChange={e => onChange({ gross_up_pct: e.target.value })} type="number" min="0" max="90" className={ic + ' w-16'} />
+          {[0, 5, 10].map(p => (
+            <button key={p} type="button" onClick={() => onChange({ gross_up_pct: String(p) })}
+              className={`px-1.5 py-0.5 rounded border ${Number(form.gross_up_pct || 0) === p ? 'border-yellow-500/50 bg-yellow-500/20 text-yellow-300' : 'border-[#2a2a2a] text-white/40 hover:border-white/30'}`}>{p}%</button>
+          ))}
+          {net > 0 && <span className="text-yellow-400">= {formatPHP(calcGrossedUp(net, Number(form.qty) || 1, Number(form.days) || 1, Number(form.gross_up_pct) || 0))} cost</span>}
+        </>
+      ) : (
+        <span>{status === 'unpriced' ? 'Waiting on a quote — shows as TBC, costs ₱0 for now.' : status === 'included' ? 'No extra charge — shows as Included.' : 'Out of scope — costs ₱0.'}</span>
+      )}
+    </div>
+  );
+}
 const CLIENT_MODES = ['sync', 'markup', 'custom'] as const;
 type ClientMode = typeof CLIENT_MODES[number];
 const DISCOUNT_TYPES: DiscountType[] = [null, 'percent', 'fixed'];
@@ -494,6 +532,8 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
       client_cost: String(Math.round(listClient * 100) / 100), contact_id: c.contact_id, qty: String(c.qty || 1),
       discount_type: c.discount_type, discount_value: c.discount_value > 0 ? String(c.discount_value) : '',
       cost_flow: c.cost_flow || 'external', days: String(c.days || 1),
+      price_status: c.price_status || 'priced',
+      net_rate: c.net_rate > 0 ? String(c.net_rate) : '', gross_up_pct: c.gross_up_pct > 0 ? String(c.gross_up_pct) : '',
     });
   }
 
@@ -529,6 +569,14 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
     const res = await fetch(`/api/projects/${id}/duplicate`, { method: 'POST' });
     const copy = await res.json();
     window.location.href = `/projects/${copy.id}`;
+  }
+
+  async function applyCeTemplate() {
+    if (!confirm('Add every standard CE template line that is not already in this budget? New lines are added as Unpriced (TBC) at ₱0.')) return;
+    const res = await fetch(`/api/projects/${id}/apply-template`, { method: 'POST' });
+    const { added } = await res.json();
+    setSyncMsg(added ? `Added ${added} template line${added === 1 ? '' : 's'} as Unpriced.` : 'Every template line is already in this budget.');
+    load();
   }
 
   function startEditHeader() {
@@ -595,6 +643,8 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               <Link href={`/print/project-invoice/${id}`} target="_blank" className="bg-[#1a1a1a] border border-[#2a2a2a] text-white text-xs px-3 py-1.5 rounded-lg font-medium hover:border-white/30 transition-colors">🧾 Invoice</Link>
               <Link href={`/print/project-invoice/${id}?view=summary`} target="_blank" title="Category-level summary, no per-item breakdown"
                 className="bg-[#1a1a1a] border border-[#2a2a2a] text-white text-xs px-3 py-1.5 rounded-lg font-medium hover:border-white/30 transition-colors">🧾 Invoice (Simple)</Link>
+              <button onClick={applyCeTemplate} title="Add the standard CE template lines (as Unpriced) so nothing is forgotten"
+                className="bg-[#1a1a1a] border border-[#2a2a2a] text-white text-xs px-3 py-1.5 rounded-lg font-medium hover:border-white/30 transition-colors">📑 CE Template</button>
               <button onClick={duplicateProject} disabled={duplicating} title="Duplicate this project's budget/settings into a new draft — handy for near-identical repeat jobs"
                 className="bg-[#1a1a1a] border border-[#2a2a2a] text-white text-xs px-3 py-1.5 rounded-lg font-medium hover:border-white/30 transition-colors disabled:opacity-50">
                 {duplicating ? 'Duplicating…' : '⧉ Duplicate'}
@@ -641,6 +691,15 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           </div>
         </div>
       </div>
+
+      {(() => {
+        const unpriced = costs.filter(c => c.price_status === 'unpriced').length;
+        return (
+          <div className={`text-xs rounded-lg px-3 py-2 mb-3 border ${unpriced ? 'border-yellow-500/30 bg-yellow-500/10 text-yellow-300' : 'border-green-500/30 bg-green-500/10 text-green-300'}`}>
+            {unpriced ? `⚠ ${unpriced} unpriced line${unpriced === 1 ? '' : 's'} still waiting on a quote — totals below exclude them.` : '✓ Ready to quote — no unpriced lines.'}
+          </div>
+        );
+      })()}
 
       {/* Summary */}
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
@@ -1034,11 +1093,11 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
           <div className="grid grid-cols-4 gap-2 mb-2">
             <div>
               <label className="text-[10px] text-white/40 block mb-1">Qty</label>
-              <input value={newItem.qty} onChange={e => setNewItem(i => ({ ...i, qty: e.target.value }))} type="number" min="1" className={ic + ' w-full'} />
+              <input value={newItem.qty} onChange={e => setNewItem(i => regross({ ...i, qty: e.target.value }))} type="number" min="1" className={ic + ' w-full'} />
             </div>
             <div>
               <label className="text-[10px] text-white/40 block mb-1">Days booked</label>
-              <input value={newItem.days} onChange={e => setNewItem(i => ({ ...i, days: e.target.value }))} type="number" min="1" className={ic + ' w-full'} />
+              <input value={newItem.days} onChange={e => setNewItem(i => regross({ ...i, days: e.target.value }))} type="number" min="1" className={ic + ' w-full'} />
             </div>
             <div>
               <label className="text-[10px] text-white/40 block mb-1">Internal Cost (₱) — actual cost to Dogzilla</label>
@@ -1049,6 +1108,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               <input value={newItem.client_cost} onChange={e => setNewItem(i => ({ ...i, client_cost: e.target.value }))} type="number" className={ic + ' w-full'} />
             </div>
           </div>
+          <div className="mb-2"><PricingFields form={newItem} ic={ic} onChange={patch => setNewItem(i => regross({ ...i, ...patch }))} /></div>
           <div className="flex items-center gap-2 mb-2 text-[10px] text-white/40">
             <button type="button" onClick={() => setNewItem(i => ({ ...i, discount_type: DISCOUNT_TYPES[(DISCOUNT_TYPES.indexOf(i.discount_type) + 1) % DISCOUNT_TYPES.length] }))}
               className={`px-2 py-1 rounded border ${newItem.discount_type ? 'border-orange-500/30 text-orange-400 bg-orange-500/10' : 'border-[#2a2a2a] text-white/40'}`}>
@@ -1124,11 +1184,12 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                         <input value={editForm.description} onChange={e => setEditForm(f => ({ ...f, description: e.target.value }))} className={ic + ' w-full'} />
                         <input value={editForm.note} onChange={e => setEditForm(f => ({ ...f, note: e.target.value }))} placeholder="Note" className={ic + ' w-full'} />
                         <div className="grid grid-cols-4 gap-2">
-                          <input value={editForm.qty} onChange={e => setEditForm(f => ({ ...f, qty: e.target.value }))} type="number" min="1" className={ic} placeholder="Qty" />
-                          <input value={editForm.days} onChange={e => setEditForm(f => ({ ...f, days: e.target.value }))} type="number" min="1" className={ic} placeholder="Days" />
+                          <input value={editForm.qty} onChange={e => setEditForm(f => regross({ ...f, qty: e.target.value }))} type="number" min="1" className={ic} placeholder="Qty" />
+                          <input value={editForm.days} onChange={e => setEditForm(f => regross({ ...f, days: e.target.value }))} type="number" min="1" className={ic} placeholder="Days" />
                           <input value={editForm.internal_cost} onChange={e => setEditForm(f => ({ ...f, internal_cost: e.target.value }))} type="number" className={ic} placeholder="Internal cost" />
                           <input value={editForm.client_cost} onChange={e => setEditForm(f => ({ ...f, client_cost: e.target.value }))} type="number" className={ic} placeholder="Client cost (list price)" />
                         </div>
+                        <PricingFields form={editForm} ic={ic} onChange={patch => setEditForm(f => regross({ ...f, ...patch }))} />
                         <div className="flex items-center gap-2 text-[10px] text-white/40">
                           <button type="button" onClick={() => setEditForm(f => ({ ...f, discount_type: DISCOUNT_TYPES[(DISCOUNT_TYPES.indexOf(f.discount_type) + 1) % DISCOUNT_TYPES.length] }))}
                             className={`px-2 py-1 rounded border ${editForm.discount_type ? 'border-orange-500/30 text-orange-400 bg-orange-500/10' : 'border-[#2a2a2a] text-white/40'}`}>
@@ -1175,6 +1236,11 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                         <div className="min-w-0">
                           <div className="text-sm text-white truncate flex items-center gap-1.5">
                             {c.description}
+                            {c.price_status && c.price_status !== 'priced' && (
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded shrink-0 ${c.price_status === 'unpriced' ? 'bg-yellow-500/20 text-yellow-400' : c.price_status === 'included' ? 'bg-green-500/20 text-green-400' : 'bg-white/10 text-white/40'}`}>
+                                {c.price_status === 'unpriced' ? '⚠ TBC' : c.price_status === 'included' ? 'Included' : 'Excluded'}
+                              </span>
+                            )}
                             {c.qty > 1 && (
                               <span className="text-[9px] bg-white/10 text-white/50 px-1.5 py-0.5 rounded shrink-0">× {c.qty}</span>
                             )}
@@ -1197,17 +1263,24 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
                             )}
                           </div>
                           {c.note && <div className="text-[11px] text-white/30 truncate">{c.note}</div>}
-                          {(c.qty > 1 || c.days > 1) && (
+                          {c.net_rate > 0 && (
+                            <div className="text-[10px] text-yellow-400/60">net {formatPHP(c.net_rate)}{c.gross_up_pct > 0 ? ` ÷ (1 − ${c.gross_up_pct}%)` : ''}</div>
+                          )}
+                          {c.net_rate <= 0 && (c.qty > 1 || c.days > 1) && (
                             <div className="text-[10px] text-white/25">@ {formatPHP(c.internal_cost / c.qty / c.days)}/unit{c.days > 1 ? '/day' : ''}</div>
                           )}
                         </div>
                         <div className="flex items-center gap-3 shrink-0 ml-2">
                           <div className="text-right">
+                            {c.price_status && c.price_status !== 'priced' ? (
+                              <div className="text-xs text-yellow-400">{c.price_status === 'unpriced' ? 'TBC' : c.price_status === 'included' ? 'Included' : '—'}</div>
+                            ) : (<>
                             <div className="text-xs text-white/60">{formatPHP(c.internal_cost)}</div>
                             {c.discount_type && c.discount_value > 0 && (
                               <div className="text-[10px] text-white/30 line-through">{formatPHP(calcListPriceFromNet(c.client_cost, c.discount_type, c.discount_value))}</div>
                             )}
                             <div className="text-xs text-blue-400">{formatPHP(c.client_cost)}</div>
+                            </>)}
                           </div>
                           <button onClick={() => startEdit(c)} className="text-white/60 hover:text-white hover:bg-white/10 text-xs border border-[#2a2a2a] rounded px-2 py-1">✏️ Edit</button>
                           <button onClick={() => deleteItem(c.id)} className="text-white/40 hover:text-red-400 hover:bg-red-500/10 text-xs border border-[#2a2a2a] rounded px-2 py-1">✕</button>

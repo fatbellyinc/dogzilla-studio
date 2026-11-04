@@ -487,6 +487,9 @@ function initSchema(db: Database.Database) {
     `ALTER TABLE projects ADD COLUMN platforms TEXT`,
     `ALTER TABLE projects ADD COLUMN talent_usage TEXT`,
     `ALTER TABLE projects ADD COLUMN client_provides TEXT`,
+    `ALTER TABLE project_costs ADD COLUMN price_status TEXT NOT NULL DEFAULT 'priced'`,
+    `ALTER TABLE project_costs ADD COLUMN net_rate REAL NOT NULL DEFAULT 0`,
+    `ALTER TABLE project_costs ADD COLUMN gross_up_pct REAL NOT NULL DEFAULT 0`,
   ];
   for (const sql of migrations) {
     try { db.exec(sql); } catch { /* column already exists */ }
@@ -595,6 +598,8 @@ function initSchema(db: Database.Database) {
     ['CRR-001', 'Full Car Turntable', 'car_rigging', 80000, 1, 'Package', 0],
     ['CRR-002', 'Motorcycle Turntable', 'car_rigging', 60000, 1, 'Package', 0],
     ['GRP-031', 'Mini Maxistand', 'grip', 1500, 1, '', 0],
+    ['GRP-032', 'Baby Maxistand', 'grip', 3000, 1, '', 0],
+    ['MSC-013', 'Ladder', 'misc', 700, 1, '', 0],
     ['STR-001', 'Godox AD600 Pro II', 'strobe', 3000, 1, 'Rent', 0],
     ['STR-002', 'Godox AD400 Pro', 'strobe', 2250, 1, '', 0],
     ['STR-003', 'Godox SK400', 'strobe', 500, 1, '', 0],

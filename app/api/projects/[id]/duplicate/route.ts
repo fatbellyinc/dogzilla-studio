@@ -33,12 +33,12 @@ export async function POST(_: NextRequest, { params }: { params: Promise<{ id: s
   const insCost = db.prepare(`
     INSERT INTO project_costs (
       project_id, category, description, note, internal_cost, client_cost, sort_order, contact_id,
-      qty, discount_type, discount_value, cost_flow, days
-    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+      qty, discount_type, discount_value, cost_flow, days, price_status, net_rate, gross_up_pct
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   for (const c of costs) {
     insCost.run(newProjectId, c.category, c.description, c.note, c.internal_cost, c.client_cost, c.sort_order, c.contact_id,
-      c.qty, c.discount_type, c.discount_value, c.cost_flow, c.days);
+      c.qty, c.discount_type, c.discount_value, c.cost_flow, c.days, c.price_status, c.net_rate, c.gross_up_pct);
   }
 
   return NextResponse.json(db.prepare('SELECT * FROM projects WHERE id = ?').get(newProjectId), { status: 201 });

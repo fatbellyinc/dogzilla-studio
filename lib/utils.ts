@@ -199,3 +199,9 @@ export function calcOT(studioRate: string, callTime: string | null, wrapTime: st
 export function cn(...classes: (string | undefined | false | null)[]): string {
   return classes.filter(Boolean).join(' ');
 }
+
+/** Internal cost for a supplier line quoted net of withholding tax: net x qty x days / (1 - pct). */
+export function calcGrossedUp(netRate: number, qty: number, days: number, grossUpPct: number): number {
+  const pct = Math.min(Math.max(grossUpPct || 0, 0), 90);
+  return Math.round((netRate * Math.max(qty, 1) * Math.max(days, 1) / (1 - pct / 100)) * 100) / 100;
+}

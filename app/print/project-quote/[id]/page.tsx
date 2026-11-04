@@ -67,7 +67,7 @@ function ProjectQuoteView({ id }: { id: string }) {
   // so the "Equipment Rental" category can be broken down further instead of one flat list.
   const equipmentCatByName = new Map(equipment.map(e => [e.name, e.category]));
   const byCategory = PROJECT_CATEGORIES
-    .map(cat => ({ category: cat, items: costs.filter(c => c.category === cat) }))
+    .map(cat => ({ category: cat, items: costs.filter(c => c.category === cat && c.price_status !== 'excluded') }))
     .filter(g => g.items.length > 0);
   const clientTotal = costs.reduce((s, c) => s + c.client_cost, 0);
   // A single, definitive billing scenario — the standard (no down-payment) markup rate.
@@ -247,12 +247,12 @@ function ProjectQuoteView({ id }: { id: string }) {
                             </td>
                             <td style={{ padding: '6px 12px', textAlign: 'center', color: '#888' }}>{c.qty}</td>
                             <td style={{ padding: '6px 12px', textAlign: 'center', color: '#888' }}>{c.days}</td>
-                            <td style={{ padding: '6px 12px', textAlign: 'right', color: '#888' }}>{formatPHP(c.client_cost / c.qty / c.days)}</td>
+                            <td style={{ padding: '6px 12px', textAlign: 'right', color: '#888' }}>{c.price_status && c.price_status !== 'priced' ? '' : formatPHP(c.client_cost / c.qty / c.days)}</td>
                             <td style={{ padding: '6px 12px', textAlign: 'right' }}>
                               {discounted && (
                                 <div style={{ fontSize: '11px', color: '#aaa', textDecoration: 'line-through' }}>{formatPHP(listPrice)}</div>
                               )}
-                              {formatPHP(c.client_cost)}
+                              {c.price_status === 'unpriced' ? 'TBC' : c.price_status === 'included' ? 'Included' : formatPHP(c.client_cost)}
                               {discounted && (
                                 <div style={{ fontSize: '10px', color: '#E32726', fontWeight: 700 }}>
                                   −{c.discount_type === 'percent' ? `${c.discount_value}%` : formatPHP(c.discount_value)} off

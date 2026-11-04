@@ -6,7 +6,8 @@ export async function GET() {
   const projects = db.prepare(`
     SELECT p.*,
       COALESCE((SELECT SUM(internal_cost) FROM project_costs WHERE project_id = p.id), 0) as internal_total,
-      COALESCE((SELECT SUM(client_cost) FROM project_costs WHERE project_id = p.id), 0) as client_total
+      COALESCE((SELECT SUM(client_cost) FROM project_costs WHERE project_id = p.id), 0) as client_total,
+      COALESCE((SELECT COUNT(*) FROM project_costs WHERE project_id = p.id AND price_status = 'unpriced'), 0) as unpriced_count
     FROM projects p
     ORDER BY p.created_at DESC
   `).all();
