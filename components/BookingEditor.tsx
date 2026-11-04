@@ -1,5 +1,5 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { formatPHP, groupByDayDate, groupByCategory, categoryLabel } from '@/lib/utils';
 import { Equipment, BookingEquipment, BookingDay, STUDIO_RATES, CATEGORY_LABELS, EQUIPMENT_PACKAGES, EVENT_PACKAGES, EQUIPMENT_MODULES, EVENT_VENUE, EVENT_GENERATOR_PRICE, ADDON_ITEMS, isEventVenueName, isEventPackageRowName } from '@/lib/types';
 
@@ -102,6 +102,25 @@ export default function BookingEditor({ bookingId, currentEquipment, currentSubt
     const idx = bookingDays.findIndex(d => d.date === date);
     const d = new Date(date + 'T00:00');
     return `Day ${idx + 1} — ${d.toLocaleDateString('en-PH', { month: 'short', day: 'numeric' })}`;
+  }
+
+  // Same item = same type/catalog id/name; used to tell whether it is already on another day.
+  const itemSig = (i: EditItem) => `${i.item_type}|${i.equipment_id ?? ''}|${i.name}`;
+  // Event-package rows and per-day electricity carry day-specific names/keys, so they are not copied.
+  const copyable = (i: EditItem) => !isElecItem(i) && !i.key.startsWith('evt-') && !i.category?.startsWith('evt_') && !isEventPackageRowName(i.name) && !isEventVenueName(i.name);
+  const copySeq = useRef(0);
+  const newCopyKey = () => `copy-${++copySeq.current}`;
+  function copyItemToDay(item: EditItem, day: string) {
+    setItems(prev => prev.some(i => i.day_date === day && itemSig(i) === itemSig(item))
+      ? prev : [...prev, { ...item, key: newCopyKey(), day_date: day }]);
+  }
+  function copyDay(from: string, to: string) {
+    setItems(prev => {
+      const have = new Set(prev.filter(i => i.day_date === to).map(itemSig));
+      const add = prev.filter(i => i.day_date === from && copyable(i) && !have.has(itemSig(i)))
+        .map(i => ({ ...i, key: newCopyKey(), day_date: to }));
+      return add.length ? [...prev, ...add] : prev;
+    });
   }
 
   // Electricity hours — prefer the currently-selected day's existing item, then call/wrap times, then 14
@@ -347,8 +366,18 @@ export default function BookingEditor({ bookingId, currentEquipment, currentSubt
             {groupByDayDate(items).map(group => (
               <div key={group.dayDate ?? '__general__'} className="space-y-1.5">
                 {isMultiDay && (
-                  <div className="text-[10px] text-[#E32726]/70 font-semibold uppercase tracking-wider">
-                    {group.dayDate ? dayShortLabel(group.dayDate) : 'All Days'}
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <div className="text-[10px] text-[#E32726]/70 font-semibold uppercase tracking-wider">
+                      {group.dayDate ? dayShortLabel(group.dayDate) : 'All Days'}
+                    </div>
+                    {group.dayDate && bookingDays.length > 1 && (
+                      <select value="" onChange={e => { if (e.target.value) copyDay(group.dayDate!, e.target.value); }}
+                        title="Copy every item on this day to another day (skips items already there)"
+                        className="bg-[#1a1a1a] border border-[#2a2a2a] rounded px-1.5 py-0.5 text-[10px] text-white/60 normal-case tracking-normal">
+                        <option value="">⧉ Copy this day to…</option>
+                        {bookingDays.filter(d => d.date !== group.dayDate).map(d => <option key={d.date} value={d.date}>{dayShortLabel(d.date)}</option>)}
+                      </select>
+                    )}
                   </div>
                 )}
                 {groupByCategory(group.items).map(catGroup => (
@@ -480,6 +509,22 @@ export default function BookingEditor({ bookingId, currentEquipment, currentSubt
                       ❔ TBD
                     </button>
                   </div>
+                  {isMultiDay && item.day_date && copyable(item) && (
+                    <div className="flex gap-1 flex-wrap items-center">
+                      <span className="text-[10px] text-white/30">Also on:</span>
+                      {bookingDays.map((d, n) => {
+                        const here = items.find(i => i.day_date === d.date && itemSig(i) === itemSig(item));
+                        const isSelf = d.date === item.day_date;
+                        return (
+                          <button key={d.date} type="button" disabled={isSelf} title={dayShortLabel(d.date)}
+                            onClick={() => here ? removeItem(here.key) : copyItemToDay(item, d.date)}
+                            className={`text-[10px] w-6 py-0.5 rounded border transition-colors ${here ? 'bg-[#E32726]/20 text-[#E32726] border-[#E32726]/40' : 'text-white/30 border-white/10 hover:text-white'} ${isSelf ? 'cursor-default' : ''}`}>
+                            {n + 1}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
                 </div>
               );
                     })}

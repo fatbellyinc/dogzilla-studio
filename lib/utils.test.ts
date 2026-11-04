@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { calcDiscountAmount, calcVAT, calcOT, OT_RATE, SETUP_OT_RATE } from './utils';
+import { calcDiscountAmount, calcVAT, calcOT, OT_RATE, SETUP_OT_RATE , splitSharedEquipment } from './utils';
 import { VAT_RATE } from './types';
 
 // Pinned golden-value tests for the money math — VAT, discounts, and overtime. These are the
@@ -96,5 +96,30 @@ describe('calcOT (overtime)', () => {
   it('uses the standard OT rate for non-setup studio rates', () => {
     const result = calcOT('fullday', '08:00', '20:00');
     expect(result.otRate).toBe(OT_RATE);
+  });
+});
+
+describe('splitSharedEquipment', () => {
+  const mk = (name: string, day: string, rate = 1000, category = 'camera') =>
+    ({ name, rate, quantity: 1, discount_pct: 0, is_complimentary: 0, is_tbd: 0, category, day_date: day });
+  const days = ['2026-11-05', '2026-11-06'];
+
+  it('collapses identical items on several days and keeps the total the same', () => {
+    const items = [mk('Camera', days[0]), mk('Camera', days[1]), mk('Crane', days[1], 5000, 'grip')];
+    const { rest, shared } = splitSharedEquipment(items, days);
+    expect(rest.map(r => r.name)).toEqual(['Crane']);
+    expect(shared).toHaveLength(1);
+    expect(shared[0].label).toBe('Equipment — Days 1, 2');
+    expect(shared[0].items[0].rate).toBe(2000);
+    const before = items.reduce((s, i) => s + i.rate, 0);
+    const after = rest.reduce((s, i) => s + i.rate, 0) + shared[0].items.reduce((s, i) => s + i.rate, 0);
+    expect(after).toBe(before);
+  });
+
+  it('leaves single-day, differently priced and event rows alone', () => {
+    const items = [mk('Lens', days[0]), mk('Lens', days[1], 1500), mk('Venue', days[0], 9000, 'evt_venue'), mk('Venue', days[1], 9000, 'evt_venue')];
+    const { rest, shared } = splitSharedEquipment(items, days);
+    expect(shared).toHaveLength(0);
+    expect(rest).toHaveLength(4);
   });
 });

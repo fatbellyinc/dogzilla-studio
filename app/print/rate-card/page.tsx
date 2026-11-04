@@ -93,10 +93,10 @@ export default function RateCardPage() {
                   <tr key={pkg.id} style={{ background: i % 2 === 0 ? 'white' : '#fafafa', borderBottom: '1px solid #e5e5e5' }}>
                     <td style={{ padding: '5px 8px', fontWeight: 700, fontSize: '10px' }}>{pkg.label}</td>
                     <td style={{ padding: '5px 8px', color: '#555', fontSize: '10px' }}>{pkg.subtitle}</td>
-                    <td style={{ padding: '5px 8px', color: '#aaa', textDecoration: 'line-through', fontSize: '10px' }}>{formatPHP(pkg.was)}</td>
+                    <td style={{ padding: '5px 8px', color: '#aaa', textDecoration: 'line-through', fontSize: '10px' }}>{pkg.pct > 0 ? formatPHP(pkg.was) : ''}</td>
                     <td style={{ padding: '5px 8px', fontWeight: 900, color: '#E32726' }}>
                       {formatPHP(pkg.price)}
-                      <span style={{ fontSize: '9px', background: '#fef9c3', color: '#854d0e', padding: '1px 4px', borderRadius: '3px', marginLeft: '4px' }}>{pkg.pct}% off</span>
+                      {pkg.pct > 0 && <span style={{ fontSize: '9px', background: '#fef9c3', color: '#854d0e', padding: '1px 4px', borderRadius: '3px', marginLeft: '4px' }}>{pkg.pct}% off</span>}
                     </td>
                   </tr>
                 ))}

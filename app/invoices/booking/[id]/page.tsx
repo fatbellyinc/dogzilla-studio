@@ -1,6 +1,6 @@
 'use client';
 import React, { use, useEffect, useState, useCallback } from 'react';
-import { formatPHP, formatDate, STUDIO_WHATSAPP, fmt24, calcOT, OT_RATE, groupByDayDate, groupByCategory, categoryLabel } from '@/lib/utils';
+import { formatPHP, formatDate, STUDIO_WHATSAPP, fmt24, calcOT, OT_RATE, groupByDayDate, groupByCategory, categoryLabel, splitSharedEquipment } from '@/lib/utils';
 import { Booking, BookingEquipment, BookingDay, Payment, Invoice, STUDIO_RATES, VAT_RATE, PAYMENT_ACCOUNTS, NO_DATE_SENTINEL, EVENT_OT_STUDIO_RATE } from '@/lib/types';
 
 function fullDayLabel(date: string) {
@@ -74,7 +74,11 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   // Equipment/add-ons/personnel with a day_date belong to that specific day, so they're shown
   // grouped right under that day's studio line instead of one flat list at the bottom —
   // otherwise it's hard to tell which day rented what on a multi-day booking.
-  const equipmentByDay = groupByDayDate(equipment);
+  // Identical gear rented on several days prints once ('× N days') instead of repeating per day.
+  const { rest: equipmentPerDay, shared: sharedEquipment } = isMultiDay
+    ? splitSharedEquipment(equipment, bookingDays.map(d => d.date))
+    : { rest: equipment, shared: [] as { label: string; items: BookingEquipment[] }[] };
+  const equipmentByDay = groupByDayDate(equipmentPerDay);
   // A day whose own venue charge is carried by an event package's Venue line must show ₱0 on
   // its own heading, not the default studio rate — matches the server-side total calc in
   // recomputeBookingTotals (lib/booking-calc.ts).
@@ -143,6 +147,10 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
       }
       pushEquipmentLines(equipmentForDay(d.date));
     });
+    for (const g of sharedEquipment) {
+      lines.push({ desc: g.label, qty: 0, unit: 0, total: 0, isCategoryLabel: true });
+      pushEquipmentLines(g.items);
+    }
   } else {
     // Skipped when subtotal is 0 — an event-package booking's venue charge comes from the
     // package's own Venue line, not a separate studio-rate line, so this would just be a
