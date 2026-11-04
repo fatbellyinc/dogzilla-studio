@@ -90,6 +90,7 @@ function ProjectInvoiceView({ id }: { id: string }) {
   const netAfterWithholding = calc.total - withholdingAmount;
   const regularTotal = costs.reduce((s, c) => s + calcListPriceFromNet(c.client_cost, c.discount_type, c.discount_value), 0);
   const totalSavings = regularTotal - clientTotal;
+  const savedInclVAT = clientTotal > 0 ? totalSavings * (calc.total / clientTotal) : 0;
   const totalPaid = payments.reduce((s, p) => s + p.amount, 0);
   const balance = calc.total - totalPaid;
   const invoiceNumber = invoices[invoices.length - 1]?.invoice_number || (project.quote_number ? project.quote_number.replace('DZCE', 'DZPI') : `DZPI-${String(project.id).padStart(4, '0')}`);
@@ -263,6 +264,14 @@ function ProjectInvoiceView({ id }: { id: string }) {
               <td colSpan={isSimplified ? 1 : 4} style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 900, color: '#E32726' }}>TOTAL AMOUNT DUE</td>
               <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 900, color: '#E32726', fontSize: '15px' }}>{formatPHP(calc.total)}</td>
             </tr>
+            {totalSavings > 0 && (
+              <tr style={{ background: '#f0fdf4' }}>
+                <td colSpan={isSimplified ? 1 : 4} style={{ padding: '6px 12px', color: '#166534', fontWeight: 700, textAlign: 'right' }}>
+                  You saved <span style={{ fontWeight: 400 }}>(regular total <s>{formatPHP(calc.total + savedInclVAT)}</s>)</span>
+                </td>
+                <td style={{ padding: '6px 12px', textAlign: 'right', color: '#166534', fontWeight: 900 }}>{formatPHP(savedInclVAT)}</td>
+              </tr>
+            )}
             {withholding && (
               <>
                 <tr style={{ borderBottom: '1px solid #eee' }}>

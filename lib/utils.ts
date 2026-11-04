@@ -21,8 +21,8 @@ export function groupByDayDate<T extends { day_date?: string | null }>(items: T[
 // categories first (camera, lighting, etc.), then the pseudo-categories for things that were
 // never in the catalog (packages, add-ons, personnel, custom one-off items).
 const CATEGORY_ORDER = [
-  'camera', 'lens', 'lighting', 'lighting_modifiers', 'strobe', 'lighting_old', 'grip', 'tripod', 'audio', 'monitor', 'rigging', 'misc', 'crew',
   'package',
+  'camera', 'lens', 'lighting', 'lighting_modifiers', 'strobe', 'lighting_old', 'grip', 'tripod', 'audio', 'monitor', 'rigging', 'misc', 'crew',
   'evt_venue', 'evt_audio', 'evt_lighting', 'evt_dj', 'evt_led', 'evt_crew', 'evt_logistics', 'evt_generator',
   'package_item', 'addon', 'manpower', 'custom', 'other',
 ];

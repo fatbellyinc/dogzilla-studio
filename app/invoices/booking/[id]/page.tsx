@@ -1,7 +1,7 @@
 'use client';
 import React, { use, useEffect, useState, useCallback } from 'react';
 import { formatPHP, formatDate, STUDIO_WHATSAPP, fmt24, calcOT, OT_RATE, groupByDayDate, groupByCategory, categoryLabel, splitSharedEquipment } from '@/lib/utils';
-import { Booking, BookingEquipment, BookingDay, Payment, Invoice, STUDIO_RATES, VAT_RATE, PAYMENT_ACCOUNTS, NO_DATE_SENTINEL, EVENT_OT_STUDIO_RATE } from '@/lib/types';
+import { Booking, BookingEquipment, BookingDay, Payment, Invoice, STUDIO_RATES, VAT_RATE, PAYMENT_ACCOUNTS, NO_DATE_SENTINEL, EVENT_OT_STUDIO_RATE, PACKAGE_INCLUSIONS_BY_NAME } from '@/lib/types';
 
 function fullDayLabel(date: string) {
   if (date === NO_DATE_SENTINEL) return '📌 No date yet';
@@ -57,7 +57,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const studioRate = STUDIO_RATES[booking.studio_rate];
   const isMultiDay = bookingDays && bookingDays.length > 1;
 
-  type Line = { desc: string; qty: number; unit: number; total: number; bold?: boolean; indent?: boolean; comp?: boolean; tbd?: boolean; disc?: number; isCategoryLabel?: boolean; category?: string | null };
+  type Line = { desc: string; qty: number; unit: number; total: number; bold?: boolean; indent?: boolean; comp?: boolean; tbd?: boolean; disc?: number; isCategoryLabel?: boolean; inclusions?: readonly string[]; category?: string | null };
   const lines: Line[] = [];
 
   // Event-package inclusions are informational, not billable — collected here instead of
@@ -117,7 +117,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         const tbd = !comp && !!e.is_tbd;
         const discPct = e.discount_pct || 0;
         const lineTotal = (comp || tbd) ? 0 : e.rate * e.quantity * (1 - discPct / 100);
-        lines.push({ desc: e.name, qty: e.quantity, unit: e.rate, total: lineTotal, indent: true, comp, tbd, disc: discPct > 0 ? discPct : undefined, category: e.category });
+        lines.push({ desc: e.name, qty: e.quantity, unit: e.rate, total: lineTotal, indent: true, comp, tbd, disc: discPct > 0 ? discPct : undefined, inclusions: PACKAGE_INCLUSIONS_BY_NAME[e.name], category: e.category });
       });
     });
   }
@@ -183,9 +183,10 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const lineItemsSubtotal = lines.reduce((s, l) => s + l.total, 0);
   const subtotalExVAT = lineItemsSubtotal - bookingDiscount;
   // Regular price = full rate × qty for every line (no per-item or booking discounts)
-  const regularPrice = lines.reduce((s, l) => s + l.qty * l.unit, 0);
+  const regularPrice = lines.reduce((s, l) => s + (l.tbd ? 0 : l.qty * l.unit), 0);
   const totalSavings = regularPrice - subtotalExVAT;
   const vatExempt = !!booking.vat_exempt;
+  const savedInclVAT = totalSavings * (vatExempt ? 1 : 1 + VAT_RATE);
   const vatAmount = vatExempt ? 0 : subtotalExVAT * VAT_RATE;
   const totalIncVAT = subtotalExVAT + vatAmount;
   const totalPaid = payments.reduce((s, p) => s + p.amount, 0);
@@ -384,6 +385,11 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
                 <div style={{ fontWeight: line.bold ? 700 : 400 }}>{line.desc}</div>
                 {line.comp && <span style={{ fontSize: '10px', background: '#dcfce7', color: '#166534', padding: '1px 5px', borderRadius: '3px', fontWeight: 700 }}>{line.category?.startsWith('evt_') || line.category === 'package_item' ? 'INCLUDED IN PACKAGE' : 'COMPLIMENTARY'}</span>}
                 {line.tbd && <span style={{ fontSize: '10px', background: '#dbeafe', color: '#1d4ed8', padding: '1px 5px', borderRadius: '3px', fontWeight: 700 }}>TBD</span>}
+                {line.inclusions && line.inclusions.length > 0 && (
+                  <ul style={{ margin: '3px 0 0', padding: 0, listStyle: 'none', fontSize: '10px', color: '#777' }}>
+                    {line.inclusions.map((inc, ii) => <li key={ii}>· {inc}</li>)}
+                  </ul>
+                )}
               </td>
               <td style={{ padding: '8px 10px', textAlign: 'center' }}>{line.qty}</td>
               <td style={{ padding: '8px 10px', textAlign: 'right' }}>{line.comp || line.tbd ? '—' : formatPHP(line.unit)}</td>
@@ -460,6 +466,14 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
               <td style={{ padding: '8px 10px', fontWeight: 700, fontSize: '15px' }}>{vatExempt ? 'TOTAL (No VAT)' : 'TOTAL (VAT-inclusive)'}</td>
               <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 900, fontSize: '15px', color: '#E32726' }}>{formatPHP(totalIncVAT)}</td>
             </tr>
+            {totalSavings > 0 && (
+              <tr style={{ background: '#f0fdf4' }}>
+                <td style={{ padding: '6px 10px', color: '#166534', fontWeight: 700, textAlign: 'right' }}>
+                  You saved <span style={{ fontWeight: 400 }}>(regular total <s>{formatPHP(totalIncVAT + savedInclVAT)}</s>)</span>
+                </td>
+                <td style={{ padding: '6px 10px', textAlign: 'right', color: '#166534', fontWeight: 900 }}>{formatPHP(savedInclVAT)}</td>
+              </tr>
+            )}
             {withholding && (
               <>
                 <tr>

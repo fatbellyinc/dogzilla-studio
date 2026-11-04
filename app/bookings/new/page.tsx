@@ -865,6 +865,7 @@ function NewBookingForm() {
                   { key: 'MP_ADMIN', label: 'Admin', rate: 3000, desc: '₱3,000/pax/day' },
                   { key: 'MP_MAINTENANCE', label: 'Maintenance', rate: 1500, desc: '₱1,500/pax/day' },
                   { key: 'MP_PARKING', label: 'Parking Boy', rate: 800, desc: '₱800/pax/day' },
+                  { key: 'MP_DIT', label: 'DIT', rate: 7500, desc: '₱7,500/pax/day' },
                 ].map(mp => {
                   const day = isMultiDay ? effectiveAddonDay : undefined;
                   const key = day ? `${mp.key}::${day}` : mp.key;

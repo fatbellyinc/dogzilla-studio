@@ -79,6 +79,7 @@ function ProjectQuoteView({ id }: { id: string }) {
   // saving — both per line and as a grand total — instead of only the already-discounted price.
   const regularTotal = costs.reduce((s, c) => s + calcListPriceFromNet(c.client_cost, c.discount_type, c.discount_value), 0);
   const totalSavings = regularTotal - clientTotal;
+  const savedInclVAT = clientTotal > 0 ? totalSavings * (calc.total / clientTotal) : 0;
 
   async function saveDoc() {
     await fetch(`/api/projects/${id}`, {
@@ -302,6 +303,14 @@ function ProjectQuoteView({ id }: { id: string }) {
               <td colSpan={isProposal ? 1 : 4} style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 900, color: '#E32726' }}>{vatExempt ? 'GRAND TOTAL' : 'TOTAL WITH VAT'}</td>
               <td style={{ padding: '8px 12px', textAlign: 'right', fontWeight: 900, color: '#E32726', fontSize: '15px' }}>{formatPHP(calc.total)}</td>
             </tr>
+            {totalSavings > 0 && (
+              <tr style={{ background: '#f0fdf4' }}>
+                <td colSpan={isProposal ? 1 : 4} style={{ padding: '6px 12px', color: '#166534', fontWeight: 700, textAlign: 'right' }}>
+                  You saved <span style={{ fontWeight: 400 }}>(regular total <s>{formatPHP(calc.total + savedInclVAT)}</s>)</span>
+                </td>
+                <td style={{ padding: '6px 12px', textAlign: 'right', color: '#166534', fontWeight: 900 }}>{formatPHP(savedInclVAT)}</td>
+              </tr>
+            )}
             {withholding && (
               <>
                 <tr style={{ borderBottom: '1px solid #eee' }}>

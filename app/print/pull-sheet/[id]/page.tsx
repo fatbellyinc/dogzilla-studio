@@ -1,7 +1,7 @@
 'use client';
 import { use, useEffect, useState } from 'react';
 import { formatDate, fmt24 } from '@/lib/utils';
-import { Booking, BookingEquipment, STUDIO_RATES, CATEGORY_LABELS } from '@/lib/types';
+import { Booking, BookingEquipment, STUDIO_RATES, CATEGORY_LABELS, PACKAGE_INCLUSIONS_BY_NAME } from '@/lib/types';
 import BackButton from '@/components/BackButton';
 
 interface Crew { id: number; name: string; role: string; phone: string; }
@@ -81,14 +81,24 @@ export default function PullSheetPage({ params }: { params: Promise<{ id: string
               {/* Event-package items are informational/₱0 on the invoice, but the crew still
                   needs to physically pull every piece of it — only genuinely waived/comp
                   items (not part of an event package) are skipped here. */}
-              {equipment.filter(e => !e.is_complimentary || e.category?.startsWith('evt_')).map((e, i) => (
+              {equipment.filter(e => !e.is_complimentary || e.category?.startsWith('evt_')).sort((a, b) => Number(b.item_type === 'package') - Number(a.item_type === 'package')).map((e, i) => (
                 <tr key={i} style={{ borderBottom: '1px solid #e5e5e5', background: i % 2 === 0 ? 'white' : '#fafafa' }}>
                   <td style={{ padding: '8px 10px', textAlign: 'center' }}>
                     <div style={{ width: '16px', height: '16px', border: '2px solid #ccc', borderRadius: '3px', display: 'inline-block' }} />
                   </td>
                   <td style={{ padding: '8px 10px' }}>
                     <div style={{ fontWeight: 500 }}>{e.name}</div>
-                    {e.item_type === 'package' && <div style={{ fontSize: '10px', color: '#888' }}>Package</div>}
+                    {e.item_type === 'package' && <div style={{ fontSize: '10px', color: '#888' }}>Package{PACKAGE_INCLUSIONS_BY_NAME[e.name] ? ' — pull every piece below' : ''}</div>}
+                    {e.item_type === 'package' && PACKAGE_INCLUSIONS_BY_NAME[e.name] && (
+                      <div style={{ marginTop: '4px' }}>
+                        {PACKAGE_INCLUSIONS_BY_NAME[e.name].map((inc, ii) => (
+                          <div key={ii} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#444', padding: '1px 0' }}>
+                            <span style={{ width: '10px', height: '10px', border: '1.5px solid #ccc', borderRadius: '2px', display: 'inline-block', flexShrink: 0 }} />
+                            {inc}
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </td>
                   <td style={{ padding: '8px 10px', textAlign: 'center', fontWeight: 700 }}>{e.quantity}</td>
                   <td style={{ padding: '8px 10px' }}><div style={{ borderBottom: '1px solid #ccc', minWidth: '60px', height: '20px' }} /></td>

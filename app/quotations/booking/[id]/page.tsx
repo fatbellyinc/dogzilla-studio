@@ -228,8 +228,9 @@ function DocView({ bookingId }: { bookingId: string }) {
   const withholdingAmount = withholding ? totalIncVAT * (booking.withholding_rate / 100) : 0;
   const netAfterWithholding = totalIncVAT - withholdingAmount;
   // Regular price = full rate × qty (no per-item discounts, exclude the negative discount line)
-  const regularPrice = lines.reduce((s, l) => s + (l.total >= 0 ? l.qty * l.unit : 0), 0);
+  const regularPrice = lines.reduce((s, l) => s + (l.total >= 0 && !l.tbd ? l.qty * l.unit : 0), 0);
   const totalSavings = regularPrice - subtotalExVAT;
+  const savedInclVAT = totalSavings * (vatExempt ? 1 : 1 + VAT_RATE);
 
   const docNumber = quotation?.quote_number || `DZB-${String(booking.id).padStart(4, '0')}`;
 
@@ -486,6 +487,14 @@ function DocView({ bookingId }: { bookingId: string }) {
               <td style={{ padding: '8px 10px', fontWeight: 700, fontSize: '15px' }}>{vatExempt ? 'TOTAL (No VAT)' : 'TOTAL (VAT-inclusive)'}</td>
               <td style={{ padding: '8px 10px', textAlign: 'right', fontWeight: 900, fontSize: '15px', color: '#E32726' }}>{formatPHP(totalIncVAT)}</td>
             </tr>
+            {totalSavings > 0 && (
+              <tr style={{ background: '#f0fdf4' }}>
+                <td style={{ padding: '6px 10px', color: '#166534', fontWeight: 700, textAlign: 'right' }}>
+                  You saved <span style={{ fontWeight: 400 }}>(regular total <s>{formatPHP(totalIncVAT + savedInclVAT)}</s>)</span>
+                </td>
+                <td style={{ padding: '6px 10px', textAlign: 'right', color: '#166534', fontWeight: 900 }}>{formatPHP(savedInclVAT)}</td>
+              </tr>
+            )}
             {withholding && (
               <>
                 <tr>
