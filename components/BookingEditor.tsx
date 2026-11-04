@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
-import { formatPHP, groupByDayDate, groupByCategory, categoryLabel } from '@/lib/utils';
+import { formatPHP, groupByDayDate, groupByCategory, categoryLabel, baseItemName } from '@/lib/utils';
 import { Equipment, BookingEquipment, BookingDay, STUDIO_RATES, CATEGORY_LABELS, EQUIPMENT_PACKAGES, EVENT_PACKAGES, EQUIPMENT_MODULES, EVENT_VENUE, EVENT_GENERATOR_PRICE, ADDON_ITEMS, isEventVenueName, isEventPackageRowName } from '@/lib/types';
 
 type PackageCat = keyof typeof EQUIPMENT_PACKAGES;
@@ -105,20 +105,26 @@ export default function BookingEditor({ bookingId, currentEquipment, currentSubt
   }
 
   // Same item = same type/catalog id/name; used to tell whether it is already on another day.
-  const itemSig = (i: EditItem) => `${i.item_type}|${i.equipment_id ?? ''}|${i.name}`;
+  const itemSig = (i: EditItem) => `${i.item_type}|${i.equipment_id ?? ''}|${baseItemName(i.name)}`;
+  // A copied item gets the target day's tag in its name instead of keeping the source day's.
+  const retagName = (name: string, to: string) => {
+    const base = baseItemName(name);
+    if (base === name) return name;
+    return /\(Day \d+ — [A-Za-z]{3} \d{1,2}\)\s*$/.test(name) ? `${base} (${dayShortLabel(to)})` : `${base} — ${dayShortLabel(to)}`;
+  };
   // Event-package rows and per-day electricity carry day-specific names/keys, so they are not copied.
   const copyable = (i: EditItem) => !isElecItem(i) && !i.key.startsWith('evt-') && !i.category?.startsWith('evt_') && !isEventPackageRowName(i.name) && !isEventVenueName(i.name);
   const copySeq = useRef(0);
   const newCopyKey = () => `copy-${++copySeq.current}`;
   function copyItemToDay(item: EditItem, day: string) {
     setItems(prev => prev.some(i => i.day_date === day && itemSig(i) === itemSig(item))
-      ? prev : [...prev, { ...item, key: newCopyKey(), day_date: day }]);
+      ? prev : [...prev, { ...item, key: newCopyKey(), day_date: day, name: retagName(item.name, day) }]);
   }
   function copyDay(from: string, to: string) {
     setItems(prev => {
       const have = new Set(prev.filter(i => i.day_date === to).map(itemSig));
       const add = prev.filter(i => i.day_date === from && copyable(i) && !have.has(itemSig(i)))
-        .map(i => ({ ...i, key: newCopyKey(), day_date: to }));
+        .map(i => ({ ...i, key: newCopyKey(), day_date: to, name: retagName(i.name, to) }));
       return add.length ? [...prev, ...add] : prev;
     });
   }

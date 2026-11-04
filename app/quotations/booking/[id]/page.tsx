@@ -1,7 +1,7 @@
 'use client';
 import { use, useEffect, useState, useCallback, Suspense } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { formatPHP, formatDate, fmt24, calcOT, OT_RATE, groupByDayDate, groupByCategory, categoryLabel, splitSharedEquipment } from '@/lib/utils';
+import { formatPHP, formatDate, fmt24, calcOT, OT_RATE, groupByDayDate, groupByCategory, categoryLabel, splitSharedEquipment, baseItemName } from '@/lib/utils';
 import { Booking, BookingEquipment, Quotation, BookingDay, Payment, STUDIO_RATES, VAT_RATE, PAYMENT_ACCOUNTS, NO_DATE_SENTINEL, PACKAGE_INCLUSIONS_BY_NAME, EVENT_OT_STUDIO_RATE } from '@/lib/types';
 
 function fullDayLabel(date: string) {
@@ -47,7 +47,7 @@ function DocView({ bookingId }: { bookingId: string }) {
   const vatExempt = !!booking.vat_exempt;
   const isMultiDay = bookingDays && bookingDays.length > 1;
 
-  type Line = { code: string; desc: string; qty: number; unit: number; total: number; bold?: boolean; indent?: boolean; comp?: boolean; tbd?: boolean; disc?: number; isCategoryLabel?: boolean; inclusions?: readonly string[]; category?: string | null };
+  type Line = { code: string; desc: string; qty: number; unit: number; total: number; bold?: boolean; indent?: boolean; comp?: boolean; tbd?: boolean; disc?: number; isCategoryLabel?: boolean; isSection?: boolean; days?: number; inclusions?: readonly string[]; category?: string | null };
   const lines: Line[] = [];
 
   // Event-package inclusions (audio/lighting/crew/generator equipment, etc.) are informational,
@@ -115,18 +115,20 @@ function DocView({ bookingId }: { bookingId: string }) {
         const comp = !!e.is_complimentary;
         const tbd = !comp && !!e.is_tbd;
         const disc = e.discount_pct || 0;
-        const lineTotal = (comp || tbd) ? 0 : e.rate * e.quantity * (1 - disc / 100);
+        const days = (e as { days?: number }).days ?? 1;
+        const lineTotal = (comp || tbd) ? 0 : e.rate * e.quantity * days * (1 - disc / 100);
         lines.push({
           code: '',
           desc: e.name,
           qty: e.quantity,
+          days,
           unit: e.rate,
           total: lineTotal,
           indent: true,
           comp,
           tbd,
           disc: disc > 0 ? disc : undefined,
-          inclusions: PACKAGE_INCLUSIONS_BY_NAME[e.name],
+          inclusions: PACKAGE_INCLUSIONS_BY_NAME[baseItemName(e.name)],
           category: e.category,
         });
       });
@@ -136,6 +138,8 @@ function DocView({ bookingId }: { bookingId: string }) {
   // Per-day cost summary shown above the totals so the client sees what each day costs. Built from
   // the stored per-day rows (not the collapsed shared lines), so shared gear counts on every day it is used.
   const dayTotals: { label: string; amount: number }[] = [];
+  const showDays = !!isMultiDay;
+  const deferredDayEquipment: { index: number; date: string }[] = [];
 
   if (isMultiDay) {
     // Multi-day: show each day as a separate studio line, with that day's own OT and
@@ -171,11 +175,19 @@ function DocView({ bookingId }: { bookingId: string }) {
       const dayEquipRows = [...equipment.filter(e => e.day_date === d.date), ...(i === 0 ? strayEventEquipment : [])];
       const dayEquipTotal = dayEquipRows.reduce((sum, e) => sum + ((e.is_complimentary || e.is_tbd) ? 0 : e.rate * e.quantity * (1 - (e.discount_pct || 0) / 100)), 0);
       dayTotals.push({ label: `Day ${i + 1} — ${dayLabel} · ${dateStr}`, amount: dayAmount + (dayOT.otHrs > 0 ? dayOT.otAmount : 0) + dayEquipTotal });
-      pushEquipmentLines(equipmentForDay(d.date));
+      // With shared gear, day rows stay compact and the equipment follows as its own blocks below.
+      if (sharedEquipment.length) deferredDayEquipment.push({ index: i, date: d.date });
+      else pushEquipmentLines(equipmentForDay(d.date));
     });
     for (const g of sharedEquipment) {
-      lines.push({ code: '', desc: g.label, qty: 0, unit: 0, total: 0, isCategoryLabel: true });
+      lines.push({ code: '', desc: g.label, qty: 0, unit: 0, total: 0, isSection: true });
       pushEquipmentLines(g.items);
+    }
+    for (const { index, date } of deferredDayEquipment) {
+      const rows = equipmentForDay(date);
+      if (!rows.length) continue;
+      lines.push({ code: '', desc: `Day ${index + 1} — additional equipment`, qty: 0, unit: 0, total: 0, isSection: true });
+      pushEquipmentLines(rows);
     }
   } else if (booking.subtotal > 0) {
     // Single day — skipped entirely when subtotal is 0, which is how an event-package
@@ -235,7 +247,7 @@ function DocView({ bookingId }: { bookingId: string }) {
   const withholdingAmount = withholding ? totalIncVAT * (booking.withholding_rate / 100) : 0;
   const netAfterWithholding = totalIncVAT - withholdingAmount;
   // Regular price = full rate × qty (no per-item discounts, exclude the negative discount line)
-  const regularPrice = lines.reduce((s, l) => s + (l.total >= 0 && !l.tbd ? l.qty * l.unit : 0), 0);
+  const regularPrice = lines.reduce((s, l) => s + (l.total >= 0 && !l.tbd ? l.qty * (l.days ?? 1) * l.unit : 0), 0);
   const totalSavings = regularPrice - subtotalExVAT;
   const savedInclVAT = totalSavings * (vatExempt ? 1 : 1 + VAT_RATE);
 
@@ -270,8 +282,8 @@ function DocView({ bookingId }: { bookingId: string }) {
       [`Client: ${booking.client_name}`, '', 'Booking #:', String(booking.id), ''],
       [`Shoot Date: ${formatDate(booking.booking_date)}`, '', '', '', ''],
       ['', '', '', '', ''],
-      ['Description', 'Qty', 'Unit Price', 'Disc.', 'Amount'],
-      ...lines.map(l => l.isCategoryLabel ? [`— ${l.desc} —`, '', '', '', ''] : [l.desc + (l.tbd ? ' (TBD)' : ''), l.qty, l.comp || l.tbd ? 0 : l.unit, l.comp ? '100%' : l.disc ? `${l.disc}%` : '', l.comp || l.tbd ? 0 : l.total]),
+      showDays ? ['Description', 'Qty', 'Days', 'Unit Price', 'Disc.', 'Amount'] : ['Description', 'Qty', 'Unit Price', 'Disc.', 'Amount'],
+      ...lines.map(l => l.isCategoryLabel || l.isSection ? [`— ${l.desc} —`, '', '', '', ''] : [l.desc + (l.tbd ? ' (TBD)' : ''), l.qty, ...(showDays ? [l.days ?? ''] : []), l.comp || l.tbd ? 0 : l.unit, l.comp ? '100%' : l.disc ? `${l.disc}%` : '', l.comp || l.tbd ? 0 : l.total]),
       ['', '', '', '', ''],
       ...dayTotals.map(d => [`${d.label} — day total`, '', '', '', d.amount]),
       ['Regular Price', '', '', '', regularPrice],
@@ -283,10 +295,10 @@ function DocView({ bookingId }: { bookingId: string }) {
       withholding ? ['Net Amount Due', '', '', '', netAfterWithholding] : null,
       !booking.no_deposit ? ['50% Deposit Required', '', '', '', depositAmount] : null,
       !booking.no_deposit ? ['Balance Due on Shoot Day', '', '', '', balanceDue] : null,
-    ].filter(Boolean) as (string | number)[][];
+    ].filter(Boolean).map(r => { const row = r as (string | number)[]; return showDays && row.length === 5 ? [row[0], row[1], '', row[2], row[3], row[4]] : row; });
 
     const ws = XLSX.utils.aoa_to_sheet(rows);
-    ws['!cols'] = [{ wch: 40 }, { wch: 6 }, { wch: 14 }, { wch: 8 }, { wch: 14 }];
+    ws['!cols'] = showDays ? [{ wch: 40 }, { wch: 6 }, { wch: 6 }, { wch: 14 }, { wch: 8 }, { wch: 14 }] : [{ wch: 40 }, { wch: 6 }, { wch: 14 }, { wch: 8 }, { wch: 14 }];
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Quotation');
     XLSX.writeFile(wb, `${document.title}.xlsx`);
@@ -384,6 +396,7 @@ function DocView({ bookingId }: { bookingId: string }) {
           <tr style={{ background: '#0f0f0f', color: 'white' }}>
             <th style={{ textAlign: 'left', padding: '8px 10px', fontSize: '11px', fontWeight: 700 }}>Description</th>
             <th style={{ textAlign: 'center', padding: '8px 10px', fontSize: '11px', fontWeight: 700, width: '40px' }}>Qty</th>
+            {showDays && <th style={{ textAlign: 'center', padding: '8px 10px', fontSize: '11px', fontWeight: 700, width: '44px' }}>Days</th>}
             <th style={{ textAlign: 'right', padding: '8px 10px', fontSize: '11px', fontWeight: 700, width: '90px' }}>Unit Price</th>
             <th style={{ textAlign: 'right', padding: '8px 10px', fontSize: '11px', fontWeight: 700, width: '60px' }}>Disc.</th>
             <th style={{ textAlign: 'right', padding: '8px 10px', fontSize: '11px', fontWeight: 700, width: '100px' }}>Amount</th>
@@ -391,9 +404,15 @@ function DocView({ bookingId }: { bookingId: string }) {
         </thead>
         <tbody>
           {lines.map((line, i) => (
-            line.isCategoryLabel ? (
+            line.isSection ? (
+              <tr key={i} style={{ background: '#e8e8e8', borderTop: '1px solid #ccc' }}>
+                <td colSpan={showDays ? 6 : 5} style={{ padding: '7px 10px', fontSize: '12px', fontWeight: 800, color: '#111' }}>
+                  {line.desc}
+                </td>
+              </tr>
+            ) : line.isCategoryLabel ? (
               <tr key={i} style={{ background: '#f3f3f3' }}>
-                <td colSpan={5} style={{ padding: '3px 10px 3px 22px', fontSize: '10px', fontWeight: 700, color: '#999', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
+                <td colSpan={showDays ? 6 : 5} style={{ padding: '3px 10px 3px 22px', fontSize: '10px', fontWeight: 700, color: '#999', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   {line.desc}
                 </td>
               </tr>
@@ -419,6 +438,7 @@ function DocView({ bookingId }: { bookingId: string }) {
                 )}
               </td>
               <td style={{ padding: '8px 10px', textAlign: 'center' }}>{line.qty}</td>
+              {showDays && <td style={{ padding: '8px 10px', textAlign: 'center', color: '#555' }}>{line.days ?? ''}</td>}
               <td style={{ padding: '8px 10px', textAlign: 'right' }}>
                 {line.comp || line.tbd ? '—' : formatPHP(line.unit)}
               </td>

@@ -1,6 +1,6 @@
 'use client';
 import React, { use, useEffect, useState, useCallback } from 'react';
-import { formatPHP, formatDate, STUDIO_WHATSAPP, fmt24, calcOT, OT_RATE, groupByDayDate, groupByCategory, categoryLabel, splitSharedEquipment } from '@/lib/utils';
+import { formatPHP, formatDate, STUDIO_WHATSAPP, fmt24, calcOT, OT_RATE, groupByDayDate, groupByCategory, categoryLabel, splitSharedEquipment, baseItemName } from '@/lib/utils';
 import { Booking, BookingEquipment, BookingDay, Payment, Invoice, STUDIO_RATES, VAT_RATE, PAYMENT_ACCOUNTS, NO_DATE_SENTINEL, EVENT_OT_STUDIO_RATE, PACKAGE_INCLUSIONS_BY_NAME } from '@/lib/types';
 
 function fullDayLabel(date: string) {
@@ -57,7 +57,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
   const studioRate = STUDIO_RATES[booking.studio_rate];
   const isMultiDay = bookingDays && bookingDays.length > 1;
 
-  type Line = { desc: string; qty: number; unit: number; total: number; bold?: boolean; indent?: boolean; comp?: boolean; tbd?: boolean; disc?: number; isCategoryLabel?: boolean; inclusions?: readonly string[]; category?: string | null };
+  type Line = { desc: string; qty: number; unit: number; total: number; bold?: boolean; indent?: boolean; comp?: boolean; tbd?: boolean; disc?: number; isCategoryLabel?: boolean; isSection?: boolean; inclusions?: readonly string[]; category?: string | null };
   const lines: Line[] = [];
 
   // Event-package inclusions are informational, not billable — collected here instead of
@@ -116,12 +116,14 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         const comp = !!e.is_complimentary;
         const tbd = !comp && !!e.is_tbd;
         const discPct = e.discount_pct || 0;
-        const lineTotal = (comp || tbd) ? 0 : e.rate * e.quantity * (1 - discPct / 100);
-        lines.push({ desc: e.name, qty: e.quantity, unit: e.rate, total: lineTotal, indent: true, comp, tbd, disc: discPct > 0 ? discPct : undefined, inclusions: PACKAGE_INCLUSIONS_BY_NAME[e.name], category: e.category });
+        const days = (e as { days?: number }).days ?? 1;
+        const lineTotal = (comp || tbd) ? 0 : e.rate * e.quantity * days * (1 - discPct / 100);
+        lines.push({ desc: days > 1 ? `${e.name} (${e.rate.toLocaleString('en-PH')}/day × ${days} days)` : e.name, qty: e.quantity, unit: e.rate * days, total: lineTotal, indent: true, comp, tbd, disc: discPct > 0 ? discPct : undefined, inclusions: PACKAGE_INCLUSIONS_BY_NAME[baseItemName(e.name)], category: e.category });
       });
     });
   }
 
+  const deferredDayEquipment: { index: number; date: string }[] = [];
   if (isMultiDay) {
     bookingDays.forEach((d, i) => {
       const isEventVenueDay = eventVenueDates.has(d.date);
@@ -145,11 +147,18 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
           qty: 1, unit: dayOT.otAmount, total: dayOT.otAmount, indent: true,
         });
       }
-      pushEquipmentLines(equipmentForDay(d.date));
+      if (sharedEquipment.length) deferredDayEquipment.push({ index: i, date: d.date });
+      else pushEquipmentLines(equipmentForDay(d.date));
     });
     for (const g of sharedEquipment) {
-      lines.push({ desc: g.label, qty: 0, unit: 0, total: 0, isCategoryLabel: true });
+      lines.push({ desc: g.label, qty: 0, unit: 0, total: 0, isSection: true });
       pushEquipmentLines(g.items);
+    }
+    for (const { index, date } of deferredDayEquipment) {
+      const rows = equipmentForDay(date);
+      if (!rows.length) continue;
+      lines.push({ desc: `Day ${index + 1} — additional equipment`, qty: 0, unit: 0, total: 0, isSection: true });
+      pushEquipmentLines(rows);
     }
   } else {
     // Skipped when subtotal is 0 — an event-package booking's venue charge comes from the
@@ -234,7 +243,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
       [`Shoot Date: ${formatDate(booking.booking_date)}`, '', '', '', ''],
       ['', '', '', '', ''],
       ['Description', 'Qty', 'Unit Price', 'Disc.', 'Amount'],
-      ...lines.map(l => l.isCategoryLabel ? [`— ${l.desc} —`, '', '', '', ''] : [l.desc + (l.tbd ? ' (TBD)' : ''), l.qty, l.comp || l.tbd ? 0 : l.unit, l.comp ? '100%' : l.disc ? `${l.disc}%` : '', l.comp || l.tbd ? 0 : l.total]),
+      ...lines.map(l => l.isCategoryLabel || l.isSection ? [`— ${l.desc} —`, '', '', '', ''] : [l.desc + (l.tbd ? ' (TBD)' : ''), l.qty, l.comp || l.tbd ? 0 : l.unit, l.comp ? '100%' : l.disc ? `${l.disc}%` : '', l.comp || l.tbd ? 0 : l.total]),
       ['', '', '', '', ''],
       ['Regular Price', '', '', '', regularPrice],
       totalSavings > 0 ? ['Total Discount', '', '', '', -totalSavings] : null,
@@ -373,7 +382,13 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
         </thead>
         <tbody>
           {lines.map((line, i) => (
-            line.isCategoryLabel ? (
+            line.isSection ? (
+              <tr key={i} style={{ background: '#e8e8e8', borderTop: '1px solid #ccc' }}>
+                <td colSpan={5} style={{ padding: '7px 10px', fontSize: '12px', fontWeight: 800, color: '#111' }}>
+                  {line.desc}
+                </td>
+              </tr>
+            ) : line.isCategoryLabel ? (
               <tr key={i} style={{ background: '#f3f3f3' }}>
                 <td colSpan={5} style={{ padding: '3px 10px 3px 22px', fontSize: '10px', fontWeight: 700, color: '#999', textTransform: 'uppercase', letterSpacing: '0.5px' }}>
                   {line.desc}

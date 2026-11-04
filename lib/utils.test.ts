@@ -109,11 +109,21 @@ describe('splitSharedEquipment', () => {
     const { rest, shared } = splitSharedEquipment(items, days);
     expect(rest.map(r => r.name)).toEqual(['Crane']);
     expect(shared).toHaveLength(1);
-    expect(shared[0].label).toBe('Equipment — Days 1, 2');
-    expect(shared[0].items[0].rate).toBe(2000);
+    expect(shared[0].label).toBe('Equipment — Days 1 & 2 (Nov 5, Nov 6)');
+    expect(shared[0].items[0].rate).toBe(1000);
+    expect(shared[0].items[0].days).toBe(2);
     const before = items.reduce((s, i) => s + i.rate, 0);
-    const after = rest.reduce((s, i) => s + i.rate, 0) + shared[0].items.reduce((s, i) => s + i.rate, 0);
+    const after = rest.reduce((s, i) => s + i.rate, 0) + shared[0].items.reduce((s, i) => s + i.rate * i.days, 0);
     expect(after).toBe(before);
+  });
+
+  it('collapses the same item even when the saved names carry different day tags', () => {
+    const { rest, shared } = splitSharedEquipment([
+      mk('Camera — Day 1 — Nov 5', days[0]), mk('Camera — Day 2 — Nov 6', days[1]),
+      mk('Pack (Day 1 — Nov 5)', days[0], 100, 'package'), mk('Pack (Day 1 — Nov 5)', days[1], 100, 'package'),
+    ], days);
+    expect(rest).toHaveLength(0);
+    expect(shared[0].items.map(i => i.name)).toEqual(['Camera', 'Pack']);
   });
 
   it('leaves single-day, differently priced and event rows alone', () => {

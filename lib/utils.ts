@@ -206,6 +206,14 @@ export function calcGrossedUp(netRate: number, qty: number, days: number, grossU
   return Math.round((netRate * Math.max(qty, 1) * Math.max(days, 1) / (1 - pct / 100)) * 100) / 100;
 }
 
+/** Item name without the day tag the editor appends ("— Day 1 — Nov 7" / "(Day 1 — Nov 7)") or a collapsed "(x/day × N days)" suffix. */
+export function baseItemName(name: string): string {
+  return name
+    .replace(/\s*\([\d,]+\/day × \d+ days\)\s*$/, '')
+    .replace(/\s*(?:—\s*Day \d+ — [A-Za-z]{3} \d{1,2}|\(Day \d+ — [A-Za-z]{3} \d{1,2}\))\s*$/, '')
+    .trim();
+}
+
 /**
  * Collapses equipment rented on several shoot days with identical pricing into one line
  * (rate x days) so multi-day documents don't repeat the same list per day. Stored rows stay one
@@ -215,31 +223,30 @@ export function calcGrossedUp(netRate: number, qty: number, days: number, grossU
 export function splitSharedEquipment<T extends {
   name: string; rate: number; quantity: number; discount_pct?: number | null; is_complimentary?: number | boolean | null;
   is_tbd?: number | boolean | null; category?: string | null; day_date?: string | null;
-}>(items: T[], dayDates: string[]): { rest: T[]; shared: { label: string; items: T[] }[] } {
-  const eligible = (e: T) => !!e.day_date && dayDates.includes(e.day_date) && e.category !== 'package' && !e.category?.startsWith('evt_') && !/power consumption|electricity/i.test(e.name);
-  const sig = (e: T) => [e.name, e.rate, e.quantity, e.discount_pct || 0, e.is_complimentary ? 1 : 0, e.is_tbd ? 1 : 0, e.category || ''].join('|');
+}>(items: T[], dayDates: string[]): { rest: T[]; shared: { label: string; items: (T & { days: number })[] }[] } {
+  const eligible = (e: T) => !!e.day_date && dayDates.includes(e.day_date) && !e.category?.startsWith('evt_') && !/power consumption|electricity|14 hours|technical package|generator & power/i.test(e.name);
+  const sig = (e: T) => [baseItemName(e.name), e.rate, e.quantity, e.discount_pct || 0, e.is_complimentary ? 1 : 0, e.is_tbd ? 1 : 0, e.category || ''].join('|');
   const bySig = new Map<string, T[]>();
   for (const e of items) if (eligible(e)) bySig.set(sig(e), [...(bySig.get(sig(e)) ?? []), e]);
 
   const sharedSigs = new Set<string>();
-  const groups = new Map<string, T[]>(); // dates key -> collapsed items
+  const groups = new Map<string, (T & { days: number })[]>(); // dates key -> collapsed items
   for (const [s, rows] of bySig) {
     const dates = [...new Set(rows.map(r => r.day_date as string))].sort();
     if (dates.length < 2) continue;
     sharedSigs.add(s);
     const first = rows[0];
-    const collapsed = {
-      ...first, day_date: null,
-      name: `${first.name} (${first.rate.toLocaleString('en-PH')}/day × ${dates.length} days)`,
-      rate: first.rate * dates.length,
-    } as T;
+    // rate stays per day; consumers multiply by `days`
+    const collapsed = { ...first, day_date: null, name: baseItemName(first.name), days: dates.length } as T & { days: number };
     const key = dates.join(',');
     groups.set(key, [...(groups.get(key) ?? []), collapsed]);
   }
   const rest = items.filter(e => !(eligible(e) && sharedSigs.has(sig(e))));
   const shared = [...groups.entries()].map(([key, groupItems]) => {
-    const nums = key.split(',').map(d => dayDates.indexOf(d) + 1);
-    return { label: `Equipment — Days ${nums.join(', ')}`, items: groupItems };
+    const ds = key.split(',');
+    const nums = ds.map(d => dayDates.indexOf(d) + 1);
+    const short = ds.map(d => new Date(d + 'T00:00').toLocaleDateString('en-PH', { month: 'short', day: 'numeric' }));
+    return { label: `Equipment — Days ${nums.length === 2 ? nums.join(' & ') : nums.join(', ')} (${short.join(', ')})`, items: groupItems };
   });
   return { rest, shared };
 }
