@@ -455,7 +455,7 @@ export const STUDIO_RATES = {
 export const EQUIPMENT_PACKAGES = {
   camera: [
     { id: 'BMPCC6K', label: 'BMPCC 6K', subtitle: 'BMPCC 6K + DZO 8-Lens Kit', price: 19000, was: 29000, savings: 10000, pct: 34, crew: 2, inclusions: ['BMPCC 6K Body & Accessories', 'DZO 8-Lens Cinema Kit (16·25·35·50·75·100mm + Macro 90)', 'Smallrig Fluid Head Tripod', 'Blackmagic 5" 3G Monitor', '3× V-Mount Battery 14.8V', '2×1TB Solid State Drive', '2× Studio Crew / Assistant'] },
-    { id: 'PYXIS', label: 'Pyxis', subtitle: 'Pyxis + DZO 8-Lens Kit', price: 23000, was: 35500, savings: 12500, pct: 35, crew: 2, inclusions: ['Blackmagic Pyxis Set w/ Tripod & Accessories', 'DZO 8-Lens Cinema Kit (16–100mm)', 'Poco PL / EF Adapter', 'Blackmagic 5" 3G Monitor', '4× V-Mount Battery', '2×1TB SSD', '2× Studio Crew / Assistant'] },
+    { id: 'PYXIS', label: 'Pyxis Basic', subtitle: 'Pyxis + DZO 8-Lens Kit', price: 23000, was: 35500, savings: 12500, pct: 35, crew: 2, inclusions: ['Blackmagic Pyxis Set w/ Tripod & Accessories', 'DZO 8-Lens Cinema Kit (16–100mm)', 'Poco PL / EF Adapter', 'Blackmagic 5" 3G Monitor', '4× V-Mount Battery', '2×1TB SSD', '2× Studio Crew / Assistant'] },
     { id: 'PYXIS_TWIN', label: 'Pyxis Twin', subtitle: '2× Pyxis + DZO 8-Lens Kit', price: 35000, was: 53000, savings: 18000, pct: 34, crew: 2, inclusions: ['2× Blackmagic Pyxis Set w/ Tripod & Accessories', 'DZO 8-Lens Cinema Kit (16–100mm)', 'Poco PL / EF Adapter', '2× Blackmagic 5" 3G Monitor', '6× V-Mount Battery', '4×1TB SSD', '2× Studio Crew / Assistant'] },
     { id: 'KOMODO_DZO', label: 'Komodo · DZO', subtitle: 'Red Komodo 6K + DZO 8-Lens', price: 21000, was: 32200, savings: 11200, pct: 35, crew: 2, inclusions: ['Red Komodo Body & Accessories', 'DZO 8-Lens Cinema Kit (16–100mm)', 'PL / EF Adapter · Smallrig Tripod', 'SmallHD 5" Monitor', '4× V-Mount · 2× SD Card', '2× Studio Crew'] },
     { id: 'KOMODO_SAM', label: 'Komodo · Samyang', subtitle: 'Red Komodo 6K + Samyang 5× Primes', price: 17000, was: 25700, savings: 8700, pct: 34, crew: 2, inclusions: ['Red Komodo Body & Accessories', 'Samyang Cinema 24/35/50/85/135mm f/1.5', 'PL / EF Adapter · Smallrig Tripod', 'SmallHD 5" Monitor', '4× V-Mount · 2× SD Card', '2× Studio Crew'] },
@@ -488,6 +488,9 @@ export const EQUIPMENT_PACKAGES = {
 export const PACKAGE_INCLUSIONS_BY_NAME: Record<string, readonly string[]> = Object.fromEntries(
   Object.values(EQUIPMENT_PACKAGES).flatMap(pkgs => pkgs.map(p => [`${p.label} Package — ${p.subtitle}`, p.inclusions] as const)),
 );
+
+// Bookings saved before the Pyxis package was renamed 'Pyxis Basic' still carry the old line name.
+PACKAGE_INCLUSIONS_BY_NAME['Pyxis Package — Pyxis + DZO 8-Lens Kit'] = PACKAGE_INCLUSIONS_BY_NAME['Pyxis Basic Package — Pyxis + DZO 8-Lens Kit'];
 
 // ─── Event packages ─────────────────────────────────────────────────────────
 // Unlike EQUIPMENT_PACKAGES above (one flat-price line item per selection), an event
