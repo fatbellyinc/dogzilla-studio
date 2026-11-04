@@ -133,6 +133,10 @@ function DocView({ bookingId }: { bookingId: string }) {
     });
   }
 
+  // Per-day cost summary shown above the totals so the client sees what each day costs. Built from
+  // the stored per-day rows (not the collapsed shared lines), so shared gear counts on every day it is used.
+  const dayTotals: { label: string; amount: number }[] = [];
+
   if (isMultiDay) {
     // Multi-day: show each day as a separate studio line, with that day's own OT and
     // equipment right under it
@@ -164,6 +168,9 @@ function DocView({ bookingId }: { bookingId: string }) {
           qty: 1, unit: dayOT.otAmount, total: dayOT.otAmount, indent: true,
         });
       }
+      const dayEquipRows = [...equipment.filter(e => e.day_date === d.date), ...(i === 0 ? strayEventEquipment : [])];
+      const dayEquipTotal = dayEquipRows.reduce((sum, e) => sum + ((e.is_complimentary || e.is_tbd) ? 0 : e.rate * e.quantity * (1 - (e.discount_pct || 0) / 100)), 0);
+      dayTotals.push({ label: `Day ${i + 1} — ${dayLabel} · ${dateStr}`, amount: dayAmount + (dayOT.otHrs > 0 ? dayOT.otAmount : 0) + dayEquipTotal });
       pushEquipmentLines(equipmentForDay(d.date));
     });
     for (const g of sharedEquipment) {
@@ -266,6 +273,7 @@ function DocView({ bookingId }: { bookingId: string }) {
       ['Description', 'Qty', 'Unit Price', 'Disc.', 'Amount'],
       ...lines.map(l => l.isCategoryLabel ? [`— ${l.desc} —`, '', '', '', ''] : [l.desc + (l.tbd ? ' (TBD)' : ''), l.qty, l.comp || l.tbd ? 0 : l.unit, l.comp ? '100%' : l.disc ? `${l.disc}%` : '', l.comp || l.tbd ? 0 : l.total]),
       ['', '', '', '', ''],
+      ...dayTotals.map(d => [`${d.label} — day total`, '', '', '', d.amount]),
       ['Regular Price', '', '', '', regularPrice],
       totalSavings > 0 ? ['Total Discount', '', '', '', -totalSavings] : null,
       ['Subtotal (VAT-exclusive)', '', '', '', subtotalExVAT],
@@ -456,7 +464,20 @@ function DocView({ bookingId }: { bookingId: string }) {
       <div className="doc-totals">
         <table style={{ borderCollapse: 'collapse', fontSize: '13px' }}>
           <tbody>
-            <tr>
+            {dayTotals.length > 1 && (
+              <>
+                <tr>
+                  <td colSpan={2} style={{ padding: '4px 10px', color: '#555', fontWeight: 700, fontSize: '11px', textTransform: 'uppercase', letterSpacing: '1px' }}>Cost per day</td>
+                </tr>
+                {dayTotals.map(d => (
+                  <tr key={d.label}>
+                    <td style={{ padding: '3px 10px', color: '#555' }}>{d.label}</td>
+                    <td style={{ padding: '3px 10px', textAlign: 'right', fontWeight: 600 }}>{formatPHP(d.amount)}</td>
+                  </tr>
+                ))}
+              </>
+            )}
+            <tr style={dayTotals.length > 1 ? { borderTop: '1px solid #e5e5e5' } : undefined}>
               <td style={{ padding: '4px 10px', color: '#888' }}>Regular Price</td>
               <td style={{ padding: '4px 10px', textAlign: 'right', color: '#888', textDecoration: totalSavings > 0 ? 'line-through' : 'none' }}>{formatPHP(regularPrice)}</td>
             </tr>
