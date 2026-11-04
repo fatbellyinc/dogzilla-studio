@@ -599,6 +599,7 @@ function initSchema(db: Database.Database) {
     ['CRR-002', 'Motorcycle Turntable', 'car_rigging', 60000, 1, 'Package', 0],
     ['GRP-031', 'Mini Maxistand', 'grip', 1500, 1, '', 0],
     ['GRP-032', 'Baby Maxistand', 'grip', 3000, 1, '', 0],
+    ['GRP-033', 'Grip Survival Kit', 'grip', 2000, 1, '', 0],
     ['MSC-013', 'Ladder', 'misc', 700, 1, '', 0],
     ['STR-001', 'Godox AD600 Pro II', 'strobe', 3000, 1, 'Rent', 0],
     ['STR-002', 'Godox AD400 Pro', 'strobe', 2250, 1, '', 0],
