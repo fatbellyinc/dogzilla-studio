@@ -1043,7 +1043,7 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
                               <div key={e.id} className="flex justify-between items-center py-0.5">
                                 <span className="text-white/60 text-xs truncate max-w-[200px]">{e.name} x{e.quantity}</span>
                                 <div className="flex items-center gap-1.5 ml-2 shrink-0">
-                                  {comp && <span className="text-[10px] bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded font-semibold">COMP</span>}
+                                  {comp && <span className="text-[10px] bg-green-500/20 text-green-400 px-1.5 py-0.5 rounded font-semibold">FREE</span>}
                                   {disc > 0 && !comp && <span className="text-[10px] bg-yellow-500/20 text-yellow-400 px-1.5 py-0.5 rounded">{disc}% off</span>}
                                   <span className="text-white text-xs">{comp ? '₱0' : formatPHP(lineTotal)}</span>
                                 </div>

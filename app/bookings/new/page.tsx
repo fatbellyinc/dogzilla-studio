@@ -934,7 +934,7 @@ function NewBookingForm() {
                   </div>
                 )}
               </div>
-              <p className="text-xs text-white/30 mt-2">You can also mark individual items as complimentary (free) in the summary panel →</p>
+              <p className="text-xs text-white/30 mt-2">You can also mark individual items as free in the summary panel →</p>
             </div>
 
             {/* Notes */}
@@ -1005,7 +1005,7 @@ function NewBookingForm() {
                             <span className="truncate max-w-[140px] text-xs text-white/70">{e.name}{e.quantity > 1 ? ` ×${e.quantity}` : ''}</span>
                             <span className="shrink-0 ml-1 text-xs">
                               {e.is_complimentary
-                                ? <span className="text-green-400 font-semibold">{e.category?.startsWith('evt_') || e.category === 'package_item' ? 'Included' : 'COMP'}</span>
+                                ? <span className="text-green-400 font-semibold">{e.category?.startsWith('evt_') || e.category === 'package_item' ? 'Included' : 'FREE'}</span>
                                 : formatPHP(lineTotal)}
                             </span>
                           </div>

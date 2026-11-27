@@ -434,7 +434,7 @@ export default function BookingEditor({ bookingId, currentEquipment, currentSubt
                     <div className="flex gap-1 flex-wrap">
                       <button type="button" onClick={() => toggleComp(item.key)}
                         className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${item.is_complimentary ? 'bg-green-500/20 text-green-400 border-green-500/30' : 'text-white/20 border-white/10 hover:text-green-400'}`}>
-                        🎁 Comp
+                        🎁 Free
                       </button>
                       <button type="button" onClick={() => toggleTbd(item.key)}
                         className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${item.is_tbd ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' : 'text-white/20 border-white/10 hover:text-blue-400'}`}>
@@ -476,7 +476,7 @@ export default function BookingEditor({ bookingId, currentEquipment, currentSubt
                     </div>
                     <div className="text-xs text-white/60 w-16 text-right shrink-0">
                       {item.is_complimentary
-                        ? <span className="text-green-400">{item.category?.startsWith('evt_') || item.category === 'package_item' ? 'Included' : 'COMP'}</span>
+                        ? <span className="text-green-400">{item.category?.startsWith('evt_') || item.category === 'package_item' ? 'Included' : 'FREE'}</span>
                         : item.is_tbd
                         ? <span className="text-blue-400">TBD</span>
                         : formatPHP(lineTotal)}
@@ -508,7 +508,7 @@ export default function BookingEditor({ bookingId, currentEquipment, currentSubt
                     </div>
                     <button type="button" onClick={() => toggleComp(item.key)}
                       className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${item.is_complimentary ? 'bg-green-500/20 text-green-400 border-green-500/30' : 'text-white/20 border-white/10 hover:text-green-400'}`}>
-                      🎁 Comp
+                      🎁 Free
                     </button>
                     <button type="button" onClick={() => toggleTbd(item.key)}
                       className={`text-[10px] px-1.5 py-0.5 rounded border transition-colors ${item.is_tbd ? 'bg-blue-500/20 text-blue-400 border-blue-500/30' : 'text-white/20 border-white/10 hover:text-blue-400'}`}>

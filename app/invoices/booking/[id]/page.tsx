@@ -398,7 +398,7 @@ export default function InvoicePage({ params }: { params: Promise<{ id: string }
             <tr key={i} style={{ borderBottom: '1px solid #e5e5e5', background: line.bold ? '#f8f8f8' : i % 2 === 0 ? '#fff' : '#fafafa' }}>
               <td style={{ padding: '8px 10px', paddingLeft: line.indent ? '22px' : '10px' }}>
                 <div style={{ fontWeight: line.bold ? 700 : 400 }}>{line.desc}</div>
-                {line.comp && <span style={{ fontSize: '10px', background: '#dcfce7', color: '#166534', padding: '1px 5px', borderRadius: '3px', fontWeight: 700 }}>{line.category?.startsWith('evt_') || line.category === 'package_item' ? 'INCLUDED IN PACKAGE' : 'COMPLIMENTARY'}</span>}
+                {line.comp && <span style={{ fontSize: '10px', background: '#dcfce7', color: '#166534', padding: '1px 5px', borderRadius: '3px', fontWeight: 700 }}>{line.category?.startsWith('evt_') || line.category === 'package_item' ? 'INCLUDED IN PACKAGE' : 'FREE'}</span>}
                 {line.tbd && <span style={{ fontSize: '10px', background: '#dbeafe', color: '#1d4ed8', padding: '1px 5px', borderRadius: '3px', fontWeight: 700 }}>TBD</span>}
                 {line.inclusions && line.inclusions.length > 0 && (
                   <ul style={{ margin: '3px 0 0', padding: 0, listStyle: 'none', fontSize: '10px', color: '#777' }}>

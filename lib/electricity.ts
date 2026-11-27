@@ -32,7 +32,7 @@ export const AC_PRESETS = {
     rate: ELECTRICITY_RATE_STUDIO,
   },
   holding: {
-    label: 'Additional Holding Areas',
+    label: 'Holding Area Upgrade',
     description: '1× 3HP + 2× 2HP inverter aircons',
     units: [
       { count: 1, hp: 3, label: '3HP (×1)' },

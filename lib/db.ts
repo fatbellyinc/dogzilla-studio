@@ -1037,6 +1037,12 @@ function seedHistoricalData(db: Database.Database) {
     }
   } catch { /* ignore */ }
 
+  // Wording change: 'Additional Holding Areas' is now 'Holding Area Upgrade'. Saved booking lines keep
+  // their own copy of the name, so rename them too; the availability check matches on 'holding'.
+  try {
+    db.prepare("UPDATE booking_equipment SET name = REPLACE(name, 'Additional Holding Areas', 'Holding Area Upgrade') WHERE name LIKE '%Additional Holding Areas%'").run();
+  } catch { /* ignore */ }
+
   // One-time: record the full lease renewal escalation schedule on the rent line for future
   // reference — scheduled reminders bump the amount itself on each effective date, this note
   // is just the paper trail so the numbers are traceable back to the signed renewal contract.
