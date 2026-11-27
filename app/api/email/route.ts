@@ -67,7 +67,7 @@ export async function POST(req: NextRequest) {
           <tr><td style="font-size:12px;color:#888;">Shoot Date</td><td style="font-size:13px;font-weight:700;text-align:right;">${booking.booking_date}</td></tr>
           <tr><td style="font-size:12px;color:#888;padding-top:6px;">Estimated Total</td><td style="font-size:15px;font-weight:900;color:#E32726;text-align:right;">₱${(booking.total || 0).toLocaleString()}</td></tr>
         </table>
-        <p style="color:#888;font-size:12px;font-style:italic;margin:0 0 20px;">This is an initial estimate. Final amount may vary based on shoot day add-ons or overtime.</p>
+        <p style="color:#888;font-size:12px;font-style:italic;margin:0 0 20px;">This is an initial estimate. Final amount may vary based on shoot day upgrades or overtime.</p>
         <a href="${baseUrl}/quotations/${quotation.id}" style="display:block;background:#E32726;color:white;padding:14px 20px;border-radius:8px;text-decoration:none;font-weight:bold;font-size:14px;text-align:center;margin:0 0 20px;">📄 View Full Quotation</a>
         <div style="background:#fff8e1;border:1px solid #ffe082;border-radius:6px;padding:14px;margin:0 0 16px;">
           <div style="font-weight:700;font-size:12px;color:#e65100;margin-bottom:8px;">To confirm your booking:</div>

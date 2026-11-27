@@ -24,7 +24,7 @@ const EQUIPMENT_CATEGORY_LABELS: Record<string, string> = {
   camera: 'Camera Bodies', lens: 'Lenses', lighting: 'Lights — LED', lighting_old: 'Lights — Old School',
   grip: 'Grip', tripod: 'Tripods', audio: 'Audio', monitor: 'Monitors & Wireless', rigging: 'Camera/Rigging Accessories',
   misc: 'Miscellaneous', crew: 'Crew',
-  package: 'Packages', addon: 'Add-ons', manpower: 'Personnel', custom: 'Custom Items', other: 'Other',
+  package: 'Packages', addon: 'Upgrades', manpower: 'Personnel', custom: 'Custom Items', other: 'Other',
 };
 
 function BarChart({ data, valueKey, labelKey, color = '#E32726' }: {

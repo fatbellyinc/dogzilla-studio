@@ -107,7 +107,7 @@ export default function ClientPortalPage({ params }: { params: Promise<{ token: 
             <div className="flex justify-between font-bold text-white"><span>{booking.vat_exempt ? 'Total (No VAT)' : 'Total (VAT-incl.)'}</span><span className="text-[#E32726]">{formatPHP(totalIncVAT)}</span></div>
           </div>
         </div>
-        <p className="text-[10px] text-white/30 mt-3 italic">This is an initial estimate. Final amount may vary based on shoot day add-ons and overtime.</p>
+        <p className="text-[10px] text-white/30 mt-3 italic">This is an initial estimate. Final amount may vary based on shoot day upgrades and overtime.</p>
       </div>
 
       {/* Payments */}

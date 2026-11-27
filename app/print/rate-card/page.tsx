@@ -109,7 +109,7 @@ export default function RateCardPage() {
       {/* Add-ons */}
       <div style={{ marginBottom: '20px' }}>
         <div style={{ fontSize: '13px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '1px', color: '#E32726', marginBottom: '8px', borderBottom: '1px solid #e5e5e5', paddingBottom: '4px' }}>
-          Add-ons & Fees
+          Upgrades & Fees
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '4px' }}>
           {ADDON_ITEMS.map(addon => (

@@ -861,7 +861,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
 
         {(PROJECT_CATEGORY_SHOWS_STUDIO[newItem.category] || (PROJECT_CATEGORY_EQUIPMENT_CATALOG_CATS[newItem.category] ?? []).some(cat => equipmentByCat.has(cat))) && (
           <div className="mb-3">
-            <div className="text-[10px] text-white/40 uppercase tracking-wider mb-1.5">Equipment / Studio / Add-ons — click to add</div>
+            <div className="text-[10px] text-white/40 uppercase tracking-wider mb-1.5">Equipment / Studio / Upgrades — click to add</div>
             {PROJECT_CATEGORY_SHOWS_STUDIO[newItem.category] && (
               <div className="mb-1.5">
                 <div className="text-[10px] text-white/30 mb-1">Studio</div>
@@ -900,7 +900,7 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
             ))}
             {PROJECT_CATEGORY_SHOWS_STUDIO[newItem.category] && (
               <div className="mb-1.5">
-                <div className="text-[10px] text-white/30 mb-1">Add-ons (from the booking app)</div>
+                <div className="text-[10px] text-white/30 mb-1">Upgrades (from the booking app)</div>
                 <div className="flex flex-wrap gap-1.5">
                   {ADDON_ITEMS.map(a => {
                     const value = `addon:${a.id}`;

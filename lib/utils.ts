@@ -36,7 +36,7 @@ const CATEGORY_LABELS_ALL: Record<string, string> = {
   evt_dj: 'DJ Equipment', evt_led: 'LED Wall / Video Equipment', evt_crew: 'Technical Crew',
   evt_logistics: 'Technical Logistics', evt_generator: 'Generator & Power Package',
   package_item: 'Included in Package', // legacy — kept so bookings created before this update still render
-  addon: 'Add-ons', manpower: 'Personnel', custom: 'Custom Items', other: 'Other',
+  addon: 'Upgrades', manpower: 'Personnel', custom: 'Custom Items', other: 'Other',
 };
 export function categoryLabel(key: string): string {
   return CATEGORY_LABELS_ALL[key] || key;

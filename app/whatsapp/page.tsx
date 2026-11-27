@@ -16,7 +16,7 @@ Your booking at *Dogzilla Studio* is confirmed!
 🎥 *Package:* ${b.studio_rate === 'fullday' ? 'Full Day' : b.studio_rate === 'setup' ? 'Setup Rate' : b.studio_rate === 'equipment_only' ? 'Equipment Only' : `${b.hours}-hour session`}
 ${b.project_name ? `🎬 *Project:* ${b.project_name}\n` : ''}💰 *Initial Estimate:* ${formatPHP(b.total)}
 
-_Please note: this is an initial estimate based on your current package. Final amount may change depending on add-ons, overtime, or adjustments on shoot day._
+_Please note: this is an initial estimate based on your current package. Final amount may change depending on upgrades, overtime, or adjustments on shoot day._
 
 To lock in your slot, kindly send the *50% deposit* of *${formatPHP(b.deposit_amount)}* to:
 🏦 BDO: *7290126766* (Alberto C. Monteras II)
@@ -42,7 +42,7 @@ Just a friendly reminder about your upcoming shoot at *Dogzilla Studio*.
 💰 *Initial Estimate:* ${formatPHP(b.total)}
 💳 *Deposit Due (50%):* ${formatPHP(b.deposit_amount)}
 
-_Note: The estimate may be adjusted based on final add-ons and changes on the day._
+_Note: The estimate may be adjusted based on final upgrades and changes on the day._
 
 Please send your deposit to confirm your slot. Without the deposit, we may need to release the date to other clients.
 
@@ -73,7 +73,7 @@ ${b.studio_rate === 'fullday' ? '• Full Day (14 hours)' : b.studio_rate === 's
 • Bring your shot list and mood board
 • Parking available on the street
 
-_Any last-minute add-ons or changes will be reflected in your final billing._
+_Any last-minute upgrades or changes will be reflected in your final billing._
 
 We're excited to shoot with you tomorrow! 🔥
 
@@ -91,7 +91,7 @@ Here is your final statement:
 ✅ *Deposit Paid:* ${formatPHP(b.deposit_amount)}
 💳 *Balance Remaining:* ${formatPHP(b.deposit_amount)}
 
-_If there were any add-ons or adjustments during the shoot, these are already included above._
+_If there were any upgrades or adjustments during the shoot, these are already included above._
 
 Please settle your balance at your earliest convenience.
 

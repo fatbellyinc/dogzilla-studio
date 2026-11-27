@@ -567,7 +567,7 @@ export default function BookingEditor({ bookingId, currentEquipment, currentSubt
           {(['packages', 'individual', 'addons', 'manpower', 'custom'] as const).map(t => (
             <button key={t} type="button" onClick={() => { setTab(t as typeof tab); setSearch(''); if (t === 'custom') setShowCustom(true); else setShowCustom(false); }}
               className={`px-2.5 py-1 rounded text-xs font-medium transition-colors ${tab === t ? 'bg-[#E32726] text-white' : 'bg-[#0f0f0f] text-white/40 hover:text-white'}`}>
-              {t === 'packages' ? 'Packages' : t === 'individual' ? 'Equipment' : t === 'addons' ? 'Add-ons' : t === 'manpower' ? '👥 Manpower' : '+ Custom'}
+              {t === 'packages' ? 'Packages' : t === 'individual' ? 'Equipment' : t === 'addons' ? 'Upgrades' : t === 'manpower' ? '👥 Manpower' : '+ Custom'}
             </button>
           ))}
         </div>

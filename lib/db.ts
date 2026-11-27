@@ -1025,6 +1025,18 @@ function seedHistoricalData(db: Database.Database) {
     db.prepare("UPDATE fixed_costs SET amount = 100000 WHERE name = 'Studio Space Rent' AND amount = 90000").run();
   } catch { /* ignore */ }
 
+  // Lease renewal: from Oct 1, 2026 the gross monthly rent is 107,000 (5% withholding applies).
+  // Runs after the 90000 -> 100000 correction above so a database at either value ends at 107000.
+  // The done-flag is only set once the row actually reads 107000 or higher, so a no-match never
+  // blocks a retry, and a rate the user later edits on purpose is left alone.
+  try {
+    if (!db.prepare("SELECT value FROM settings WHERE key = 'rent_107k_renewal_v1'").get()) {
+      db.prepare("UPDATE fixed_costs SET amount = 107000 WHERE name = 'Studio Space Rent' AND amount = 100000").run();
+      const row = db.prepare("SELECT amount FROM fixed_costs WHERE name = 'Studio Space Rent'").get() as { amount: number } | undefined;
+      if (row && row.amount >= 107000) db.prepare("INSERT INTO settings (key, value) VALUES ('rent_107k_renewal_v1', '1')").run();
+    }
+  } catch { /* ignore */ }
+
   // One-time: record the full lease renewal escalation schedule on the rent line for future
   // reference — scheduled reminders bump the amount itself on each effective date, this note
   // is just the paper trail so the numbers are traceable back to the signed renewal contract.

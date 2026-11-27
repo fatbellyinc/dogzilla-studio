@@ -1399,7 +1399,7 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
               {showRebook && (
                 <div className="bg-[#0f0f0f] border border-purple-500/30 rounded-lg p-3 space-y-2">
                   <div className="text-xs text-white/50">
-                    Copies everything — equipment, add-ons, discounts, deposit/VAT settings — to a new date{bookingDays.length > 1 ? ' (keeps the same gaps between days)' : ''}.
+                    Copies everything — equipment, upgrades, discounts, deposit/VAT settings — to a new date{bookingDays.length > 1 ? ' (keeps the same gaps between days)' : ''}.
                   </div>
                   <CalendarPicker
                     value={rebookDate}

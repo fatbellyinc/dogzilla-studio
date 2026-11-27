@@ -594,7 +594,7 @@ function NewBookingForm() {
               )}
             </div>
 
-            {/* Day selector — applies to Equipment, Packages, Add-ons, and Manpower below,
+            {/* Day selector — applies to Equipment, Packages, Upgrades, and Manpower below,
                 so a multi-day booking can carry a different set of items per day. */}
             {isMultiDay && (
               <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-3 flex items-center gap-2">
@@ -744,7 +744,7 @@ function NewBookingForm() {
             {/* Add-ons */}
             <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4">
               <div className="flex items-center justify-between mb-3 flex-wrap gap-2">
-                <h2 className="font-semibold text-white text-sm">Studio Add-ons</h2>
+                <h2 className="font-semibold text-white text-sm">Studio Upgrades</h2>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 {ADDON_ITEMS.map(addon => {
