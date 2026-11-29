@@ -491,6 +491,7 @@ function initSchema(db: Database.Database) {
     `ALTER TABLE project_costs ADD COLUMN net_rate REAL NOT NULL DEFAULT 0`,
     `ALTER TABLE project_costs ADD COLUMN gross_up_pct REAL NOT NULL DEFAULT 0`,
     `ALTER TABLE projects ADD COLUMN crew_list TEXT`,
+    `ALTER TABLE bookings ADD COLUMN crew_list TEXT`,
     `ALTER TABLE contacts ADD COLUMN birthday TEXT`,
     `ALTER TABLE contacts ADD COLUMN beneficiary TEXT`,
     `ALTER TABLE contacts ADD COLUMN beneficiary_birthday TEXT`,

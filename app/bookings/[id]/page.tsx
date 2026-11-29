@@ -1567,6 +1567,10 @@ export default function BookingDetailPage({ params }: { params: Promise<{ id: st
                 className="block w-full text-center bg-[#2a2a2a] text-white/80 text-sm py-2 rounded-lg hover:bg-[#333] transition-colors">
                 📋 Equipment Pull Sheet
               </Link>
+              <Link href={`/print/booking-crew-list/${id}`} target="_blank" title="Printable crew list with birthdays and beneficiaries, for insurance"
+                className="block w-full text-center bg-[#2a2a2a] text-white/80 text-sm py-2 rounded-lg hover:bg-[#333] transition-colors">
+                🛡️ Crew List (Insurance)
+              </Link>
               <Link href={`/print/bir/${id}`} target="_blank"
                 className="block w-full text-center bg-yellow-500/20 text-yellow-400 border border-yellow-500/30 text-sm py-2 rounded-lg hover:bg-yellow-500/30 transition-colors">
                 🧾 BIR Service Invoice
