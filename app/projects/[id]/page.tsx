@@ -643,6 +643,8 @@ export default function ProjectDetailPage({ params }: { params: Promise<{ id: st
               <Link href={`/print/project-invoice/${id}`} target="_blank" className="bg-[#1a1a1a] border border-[#2a2a2a] text-white text-xs px-3 py-1.5 rounded-lg font-medium hover:border-white/30 transition-colors">🧾 Invoice</Link>
               <Link href={`/print/project-invoice/${id}?view=summary`} target="_blank" title="Category-level summary, no per-item breakdown"
                 className="bg-[#1a1a1a] border border-[#2a2a2a] text-white text-xs px-3 py-1.5 rounded-lg font-medium hover:border-white/30 transition-colors">🧾 Invoice (Simple)</Link>
+              <Link href={`/print/crew-list/${id}`} target="_blank" title="Printable crew list with birthdays and beneficiaries, for insurance"
+                className="bg-[#1a1a1a] border border-[#2a2a2a] text-white text-xs px-3 py-1.5 rounded-lg font-medium hover:border-white/30 transition-colors">🛡️ Crew List</Link>
               <button onClick={applyCeTemplate} title="Add the standard CE template lines (as Unpriced) so nothing is forgotten"
                 className="bg-[#1a1a1a] border border-[#2a2a2a] text-white text-xs px-3 py-1.5 rounded-lg font-medium hover:border-white/30 transition-colors">📑 CE Template</button>
               <button onClick={duplicateProject} disabled={duplicating} title="Duplicate this project's budget/settings into a new draft — handy for near-identical repeat jobs"

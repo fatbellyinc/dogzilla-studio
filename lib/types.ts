@@ -366,6 +366,10 @@ export interface Contact {
   default_category: ProjectCategory;
   rate_unit: 'day' | 'hour' | 'flat' | 'project';
   notes: string | null;
+  /** Insurance details for crew — printed on the project Crew List. */
+  birthday: string | null;
+  beneficiary: string | null;
+  beneficiary_birthday: string | null;
   created_at: string;
 }
 

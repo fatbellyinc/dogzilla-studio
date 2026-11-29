@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { formatPHP } from '@/lib/utils';
 import { Contact, ContactType, CREW_ROLE_SUGGESTIONS, VENDOR_CATEGORY_SUGGESTIONS, RATE_UNIT_LABELS, PROJECT_CATEGORIES, PROJECT_CATEGORY_LABELS, ProjectCategory } from '@/lib/types';
 
-const emptyForm = { name: '', type: 'crew' as ContactType, role: '', company: '', phone: '', email: '', default_rate: '', default_category: 'production_personnel' as ProjectCategory, rate_unit: 'day' as Contact['rate_unit'], notes: '' };
+const emptyForm = { name: '', type: 'crew' as ContactType, role: '', company: '', phone: '', email: '', default_rate: '', default_category: 'production_personnel' as ProjectCategory, rate_unit: 'day' as Contact['rate_unit'], notes: '', birthday: '', beneficiary: '', beneficiary_birthday: '' };
 
 export default function ContactsPage() {
   const [contacts, setContacts] = useState<Contact[] | null>(null);
@@ -36,6 +36,7 @@ export default function ContactsPage() {
       name: c.name, type: c.type, role: c.role || '', company: c.company || '', phone: c.phone || '',
       email: c.email || '', default_rate: String(c.default_rate || ''), default_category: c.default_category || 'others',
       rate_unit: c.rate_unit, notes: c.notes || '',
+      birthday: c.birthday || '', beneficiary: c.beneficiary || '', beneficiary_birthday: c.beneficiary_birthday || '',
     });
     setEditingId(c.id);
     setShowForm(true);
@@ -116,6 +117,26 @@ export default function ContactsPage() {
               <input value={form.phone} onChange={e => setForm(f => ({ ...f, phone: e.target.value }))} className={ic} />
             </div>
           </div>
+          {form.type === 'crew' && (
+            <div className="border border-[#2a2a2a] rounded-lg p-3 space-y-3">
+              <div className="text-[10px] text-white/40 uppercase tracking-wider">🛡️ Insurance details (for the project Crew List)</div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-xs text-white/50 block mb-1">Birthday</label>
+                  <input value={form.birthday} onChange={e => setForm(f => ({ ...f, birthday: e.target.value }))} type="date" className={ic} />
+                </div>
+                <div />
+                <div>
+                  <label className="text-xs text-white/50 block mb-1">Beneficiary (full name)</label>
+                  <input value={form.beneficiary} onChange={e => setForm(f => ({ ...f, beneficiary: e.target.value }))} className={ic} />
+                </div>
+                <div>
+                  <label className="text-xs text-white/50 block mb-1">Beneficiary Birthday</label>
+                  <input value={form.beneficiary_birthday} onChange={e => setForm(f => ({ ...f, beneficiary_birthday: e.target.value }))} type="date" className={ic} />
+                </div>
+              </div>
+            </div>
+          )}
           <div>
             <label className="text-xs text-white/50 block mb-1">Email</label>
             <input value={form.email} onChange={e => setForm(f => ({ ...f, email: e.target.value }))} type="email" className={ic} />

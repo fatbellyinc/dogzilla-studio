@@ -490,6 +490,9 @@ function initSchema(db: Database.Database) {
     `ALTER TABLE project_costs ADD COLUMN price_status TEXT NOT NULL DEFAULT 'priced'`,
     `ALTER TABLE project_costs ADD COLUMN net_rate REAL NOT NULL DEFAULT 0`,
     `ALTER TABLE project_costs ADD COLUMN gross_up_pct REAL NOT NULL DEFAULT 0`,
+    `ALTER TABLE contacts ADD COLUMN birthday TEXT`,
+    `ALTER TABLE contacts ADD COLUMN beneficiary TEXT`,
+    `ALTER TABLE contacts ADD COLUMN beneficiary_birthday TEXT`,
   ];
   for (const sql of migrations) {
     try { db.exec(sql); } catch { /* column already exists */ }
