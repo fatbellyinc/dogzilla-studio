@@ -44,15 +44,14 @@ export default function CrewListDoc({ docTitle, title, detailLines, contacts, bu
   useEffect(() => { document.title = docTitle; }, [docTitle]);
 
   const btn = { border: '1px solid #ccc', borderRadius: '4px', padding: '4px 8px', fontSize: '11px', background: '#f5f5f5' };
-  const th = { padding: '7px 8px', textAlign: 'left' as const, fontSize: '10px', fontWeight: 700 };
-  const td = { padding: '9px 8px', verticalAlign: 'top' as const };
+  const th = { padding: '6px 5px', textAlign: 'left' as const, fontSize: '9px', fontWeight: 700 };
+  const td = { padding: '7px 5px', verticalAlign: 'top' as const, fontSize: '10px', wordBreak: 'break-word' as const };
   const blank = <span style={{ color: '#c33', fontStyle: 'italic' }}>— missing —</span>;
 
   return (
     <>
-      <style>{'@media print { @page { size: A4 landscape; } }'}</style>
       <div className="no-print" style={{ background: '#d1d5db', padding: '24px 16px 0', display: 'flex', justifyContent: 'center' }}>
-        <div style={{ width: '100%', maxWidth: '1080px', background: 'white', borderRadius: '8px', padding: '14px 16px', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', color: '#111', boxShadow: '0 2px 10px rgba(0,0,0,0.12)' }}>
+        <div style={{ width: '100%', maxWidth: '794px', background: 'white', borderRadius: '8px', padding: '14px 16px', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', color: '#111', boxShadow: '0 2px 10px rgba(0,0,0,0.12)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
             <strong style={{ fontSize: '13px' }}>Who is on this list? ({rows.length} selected)</strong>
             <input value={search} onChange={e => setSearch(e.target.value)} placeholder="Search crew..." style={{ border: '1px solid #ccc', borderRadius: '4px', padding: '4px 8px', fontSize: '12px' }} />
@@ -84,7 +83,7 @@ export default function CrewListDoc({ docTitle, title, detailLines, contacts, bu
       </div>
 
       <div className="doc-shell" style={{ background: '#d1d5db', minHeight: '100vh', padding: '32px 16px', display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}>
-        <div className="doc-page" style={{ background: 'white', color: '#111', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '12px', width: '100%', maxWidth: '1080px', padding: '40px', boxShadow: '0 4px 24px rgba(0,0,0,0.18)' }}>
+        <div className="doc-page" style={{ background: 'white', color: '#111', fontFamily: 'Arial, Helvetica, sans-serif', fontSize: '11px', width: '100%', maxWidth: '794px', padding: '48px', boxShadow: '0 4px 24px rgba(0,0,0,0.18)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', borderBottom: '3px solid #E32726', paddingBottom: '12px', marginBottom: '14px' }}>
             <div>
               <div style={{ fontSize: '18px', fontWeight: 900, color: '#E32726' }}>DOGZILLA FILMS</div>
@@ -101,21 +100,21 @@ export default function CrewListDoc({ docTitle, title, detailLines, contacts, bu
           {rows.length === 0 ? (
             <div style={{ padding: '24px', textAlign: 'center', color: '#888' }}>No crew selected yet - tick people in the box above.</div>
           ) : (
-            <table style={{ width: '100%', borderCollapse: 'collapse' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', tableLayout: 'fixed' }}>
               <thead>
                 <tr style={{ background: '#0f0f0f', color: 'white' }}>
-                  <th style={{ ...th, width: '26px' }}>#</th>
-                  <th style={th}>Full Name</th>
-                  <th style={th}>Role</th>
-                  <th style={th}>Contact No.</th>
-                  <th style={th}>Birthday</th>
-                  <th style={th}>Beneficiary</th>
-                  <th style={th}>Beneficiary Birthday</th>
+                  <th style={{ ...th, width: '4%' }}>#</th>
+                  <th style={{ ...th, width: '19%' }}>Full Name</th>
+                  <th style={{ ...th, width: '14%' }}>Role</th>
+                  <th style={{ ...th, width: '14%' }}>Contact No.</th>
+                  <th style={{ ...th, width: '13%' }}>Birthday</th>
+                  <th style={{ ...th, width: '22%' }}>Beneficiary</th>
+                  <th style={{ ...th, width: '14%' }}>Beneficiary Birthday</th>
                 </tr>
               </thead>
               <tbody>
                 {rows.map(({ contact: c, roles }, i) => (
-                  <tr key={c.id} style={{ borderBottom: '1px solid #e5e5e5', background: i % 2 ? '#fafafa' : 'white' }}>
+                  <tr key={c.id} style={{ borderBottom: '1px solid #e5e5e5', background: i % 2 ? '#fafafa' : 'white', pageBreakInside: 'avoid' }}>
                     <td style={{ ...td, color: '#888' }}>{i + 1}</td>
                     <td style={{ ...td, fontWeight: 700 }}>{c.name}</td>
                     <td style={{ ...td, color: '#555' }}>{roles.join(', ')}</td>
