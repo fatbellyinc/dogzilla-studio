@@ -57,6 +57,7 @@ export function getDb(): Database.Database {
     try { const s = fs.statSync(DB_PATH); dbOpenSize = s.size; dbOpenTime = s.mtimeMs; } catch { }
     initSchema(db);
     seedHistoricalData(db);
+    runDataMigrations(db);
   }
   return db;
 }
@@ -1002,7 +1003,12 @@ function seedHistoricalData(db: Database.Database) {
   ];
   const tx = db.transaction(() => { for (const r of sales) upsert.run(...r); });
   tx();
+}
 
+// Idempotent data migrations. These MUST run on every first open of the database — they used to
+// live at the end of seedHistoricalData, which returns early once historical sales exist (i.e. on
+// every real database), so none of them ever ran in production.
+function runDataMigrations(db: Database.Database) {
   // Rent fixed cost
   const hasRent = (db.prepare("SELECT COUNT(*) as c FROM fixed_costs WHERE name='Studio Space Rent'").get() as {c:number}).c;
   if (!hasRent) {
