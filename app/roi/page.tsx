@@ -11,7 +11,8 @@ interface ROIItem {
   roi_pct: number | null; paid_off: boolean; remaining: number;
 }
 
-interface ROIData { items: ROIItem[]; totalInvestment: number; totalRevenue: number; paidOff: number; }
+interface Sources { bookings: number; studio: number; equipment: number; overtime: number; discounts: number; total: number; }
+interface ROIData { items: ROIItem[]; totalInvestment: number; totalRevenue: number; paidOff: number; sources: Sources; years: string[]; }
 
 export default function ROIPage() {
   const [data, setData] = useState<ROIData | null>(null);
@@ -20,8 +21,11 @@ export default function ROIPage() {
   const [editId, setEditId] = useState<number | null>(null);
   const [editForm, setEditForm] = useState({ purchase_price: '', purchase_date: '', vendor: '', pre_studio: false });
 
-  const load = () => fetch('/api/equipment-roi').then(r => r.json()).then(setData);
-  useEffect(() => { load(); }, []);
+  const [year, setYear] = useState('all');
+
+  const load = () => fetch(`/api/equipment-roi${year === 'all' ? '' : `?year=${year}`}`).then(r => r.json()).then(setData);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useEffect(() => { load(); }, [year]);
 
   async function saveEdit(item: ROIItem) {
     await fetch(`/api/equipment/${item.id}`, {
@@ -50,7 +54,29 @@ export default function ROIPage() {
     <div className="pt-14 md:pt-0 p-4 md:p-6 max-w-5xl">
       <div className="mb-6">
         <h1 className="text-xl font-bold text-white">Equipment ROI Tracker</h1>
-        <p className="text-white/40 text-sm mt-0.5">Track purchase price vs revenue generated per item</p>
+        <p className="text-white/40 text-sm mt-0.5">Track purchase price vs revenue generated per item. Counts completed bookings only.</p>
+      </div>
+
+      {/* Year filter */}
+      <div className="flex gap-1 flex-wrap mb-4">
+        {['all', ...data.years].map(y => (
+          <button key={y} onClick={() => setYear(y)} className={`px-2.5 py-1 rounded text-xs ${year === y ? 'bg-[#E32726] text-white' : 'bg-[#2a2a2a] text-white/50 hover:text-white'}`}>
+            {y === 'all' ? 'All time' : y}
+          </button>
+        ))}
+      </div>
+
+      {/* Earnings by source */}
+      <div className="bg-[#1a1a1a] border border-[#2a2a2a] rounded-xl p-4 mb-4">
+        <div className="text-sm font-semibold text-white mb-3">Earnings by source <span className="text-white/30 font-normal">· {data.sources.bookings} completed booking{data.sources.bookings === 1 ? '' : 's'} · before VAT</span></div>
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+          <div><div className="text-lg font-black text-green-400">{formatPHP(data.sources.studio)}</div><div className="text-xs text-white/40">Studio rental</div></div>
+          <div><div className="text-lg font-black text-blue-400">{formatPHP(data.sources.equipment)}</div><div className="text-xs text-white/40">Equipment, packages &amp; add-ons</div></div>
+          <div><div className="text-lg font-black text-yellow-400">{formatPHP(data.sources.overtime)}</div><div className="text-xs text-white/40">Overtime</div></div>
+          <div><div className="text-lg font-black text-white/60">−{formatPHP(data.sources.discounts)}</div><div className="text-xs text-white/40">Discounts given</div></div>
+          <div><div className="text-lg font-black text-[#E32726]">{formatPHP(data.sources.total)}</div><div className="text-xs text-white/40">Total earned</div></div>
+        </div>
+        <div className="text-xs text-white/30 mt-3">Months from before the app have totals only (no breakdown), so they are not included here.</div>
       </div>
 
       {/* KPIs */}
