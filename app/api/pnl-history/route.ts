@@ -9,9 +9,18 @@ export async function GET(req: NextRequest) {
   const endYear = parseInt(req.nextUrl.searchParams.get('to') || String(new Date().getFullYear()));
 
   // Monthly fixed costs (rent etc) — apply VAT if vat_on_top is set
-  const fixedCosts = db.prepare('SELECT * FROM fixed_costs WHERE active=1').all() as { amount: number; frequency: string; vat_on_top?: number }[];
+  const fixedCosts = db.prepare('SELECT * FROM fixed_costs WHERE active=1').all() as { name?: string; amount: number; frequency: string; vat_on_top?: number }[];
   const effectiveAmt = (f: { amount: number; vat_on_top?: number }) => f.vat_on_top ? f.amount * 1.12 : f.amount;
   const monthlyFixed = fixedCosts.reduce((s, f) => s + (f.frequency === 'monthly' ? effectiveAmt(f) : effectiveAmt(f) / 12), 0);
+
+  // Lease renewal: the current rent amount only applies from Oct 2026. Earlier months were billed
+  // at the original lease rate (100,000/month, Oct 2023-Sep 2026), so don't restate them.
+  const RENT_RENEWAL_START = '2026-10';
+  const RENT_BEFORE_RENEWAL = 100000;
+  const rentRow = fixedCosts.find(f => f.name === 'Studio Space Rent');
+  const monthlyFixedBeforeRenewal = rentRow
+    ? monthlyFixed - effectiveAmt(rentRow) + effectiveAmt({ ...rentRow, amount: RENT_BEFORE_RENEWAL })
+    : monthlyFixed;
 
   const months = [];
 
@@ -63,10 +72,10 @@ export async function GET(req: NextRequest) {
           )
       `).get(mStr) as { total: number }).total;
 
-      // Rent: ₱90,000/month starting Nov 2023
+      // Rent + other fixed costs, starting Nov 2023 (pre-Oct-2026 months use the original lease rate)
       const rentStart = new Date('2023-11-01');
       const thisDate = new Date(year, month - 1, 1);
-      const rent = thisDate >= rentStart ? monthlyFixed : 0;
+      const rent = thisDate >= rentStart ? (mStr < RENT_RENEWAL_START ? monthlyFixedBeforeRenewal : monthlyFixed) : 0;
 
       const totalCosts = totalUtils + varCosts + rent;
       const grossProfit = revenue - totalUtils - varCosts;
